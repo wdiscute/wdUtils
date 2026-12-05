@@ -6,9 +6,9 @@ import net.nikdo53.neobackports.io.StreamCodec;
 
 import java.util.function.Function;
 
-public class ExtraComposites
+public interface ExtraComposites
 {
-    public static <B, C, T1, T2, T3, T4, T5, T6> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -51,7 +51,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7> StreamCodec< C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -98,7 +98,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -149,7 +149,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -204,7 +204,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -263,7 +263,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -327,7 +327,7 @@ public class ExtraComposites
     }
 
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -394,7 +394,7 @@ public class ExtraComposites
         };
     }
 
-    public static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> StreamCodec<C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> StreamCodec<C> composite(
             final StreamCodec<T1> codec1,
             final Function<C, T1> getter1,
             final StreamCodec<T2> codec2,
@@ -464,5 +464,4 @@ public class ExtraComposites
             }
         };
     }
-
 }

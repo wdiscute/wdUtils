@@ -6,23 +6,25 @@ import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.BaseMapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wdiscute.utils.network.DataEntrySyncPayload;
+import com.wdiscute.utils.network.EntitySavedDataSyncPayload;
 import com.wdiscute.utils.network.MultiDataEntrySyncPayload;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.loading.FMLLoader;
-import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import net.nikdo53.neobackports.event.RegisterPayloadHandlersEvent;
 import net.nikdo53.neobackports.io.StreamCodec;
@@ -51,6 +53,11 @@ public class Utils
     public static ResourceLocation rl(String path)
     {
         return new ResourceLocation("minecraft", path);
+    }
+
+    public static boolean hasShiftDown()
+    {
+        return Screen.hasShiftDown();
     }
 
     @SafeVarargs
@@ -117,7 +124,16 @@ public class Utils
 
     public static Holder<EntityType<?>> holderEntity(String ns, String path)
     {
-        return Holder.Reference.createStandAlone(BuiltInRegistries.ENTITY_TYPE.holderOwner(), ResourceKey.create(Registries.ENTITY_TYPE, rl(ns, path)));
+        return BuiltInRegistries.ENTITY_TYPE.get(rl(ns, path)).builtInRegistryHolder();
+    }
+
+    //returns a smoothed value from min to max, cycling once every `time` seconds
+    private static final double TAU = Math.PI * 2.0;
+
+    public static float smooth(float min, float max, float time)
+    {
+        double angle = System.currentTimeMillis() * (TAU / (time * 1000.0));
+        return (float) (min + (Math.sin(angle) + 1.0) * 0.5 * (max - min));
     }
 
     //0-1
@@ -181,6 +197,11 @@ public class Utils
             action.accept(null);
     }
 
+    public static boolean i18nExists(String key)
+    {
+        return Language.getInstance().has(key);
+    }
+
     @SafeVarargs
     public static <T> T orElse(T o, T... orElse)
     {
@@ -217,7 +238,7 @@ public class Utils
             ).apply(instance, Duo::new));
         }
 
-        public static <B, F, S> StreamCodec<Duo<F, S>> streamCodec(
+        public static <F, S> StreamCodec<Duo<F, S>> streamCodec(
                 StreamCodec<F> firstCodec,
                 StreamCodec<S> secondCodec
         )
@@ -257,6 +278,19 @@ public class Utils
                     thirdCodec.fieldOf(thirdName).forGetter(Trio::third)
             ).apply(instance, Trio::new));
         }
+
+        public static <F, S, T> StreamCodec<Trio<F, S, T>> streamCodec(
+                StreamCodec<F> firstCodec,
+                StreamCodec<S> secondCodec,
+                StreamCodec<T> thirdCodec
+        )
+        {
+            return StreamCodec.composite(
+                    firstCodec, Trio::first,
+                    secondCodec, Trio::second,
+                    thirdCodec, Trio::third,
+                    Trio::new);
+        }
     }
 
     public record Quad<F, S, T, Q>(F first, S second, T third, Q forth)
@@ -289,6 +323,21 @@ public class Utils
                     thirdCodec.fieldOf(thirdName).forGetter(Quad::third),
                     forthCodec.fieldOf(forthName).forGetter(Quad::forth)
             ).apply(instance, Quad::new));
+        }
+
+        public static <F, S, T, Q> StreamCodec<Quad<F, S, T, Q>> streamCodec(
+                StreamCodec<F> firstCodec,
+                StreamCodec<S> secondCodec,
+                StreamCodec<T> thirdCodec,
+                StreamCodec<Q> forthCodec
+        )
+        {
+            return StreamCodec.composite(
+                    firstCodec, Quad::first,
+                    secondCodec, Quad::second,
+                    thirdCodec, Quad::third,
+                    forthCodec, Quad::forth,
+                    Quad::new);
         }
     }
 
@@ -369,6 +418,12 @@ public class Utils
                     MultiDataEntrySyncPayload.STREAM_CODEC,
                     MultiDataEntrySyncPayload::handle
             );
+
+            registrar.playToClient(
+                    EntitySavedDataSyncPayload.TYPE,
+                    EntitySavedDataSyncPayload.STREAM_CODEC,
+                    EntitySavedDataSyncPayload::handle
+            );
         }
     }
 
@@ -385,7 +440,7 @@ public class Utils
         @SubscribeEvent
         public static void tagsUpdatedEvent(TagsUpdatedEvent event)
         {
-            if (!FMLLoader.getDist().isClient() && ServerLifecycleHooks.getCurrentServer() != null)
+            if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD && ServerLifecycleHooks.getCurrentServer() != null)
             {
                 //sync data entries
                 PacketDistributorNeo.sendToAllPlayers(
@@ -410,7 +465,7 @@ public class Utils
         @SubscribeEvent
         public static void playerLoggedInEvent(PlayerEvent.PlayerLoggedInEvent event)
         {
-            if (event.getEntity() instanceof ServerPlayer player && !FMLLoader.getDist().isClient())
+            if (event.getEntity() instanceof ServerPlayer player)
             {
                 //sync data entries
                 PacketDistributorNeo.sendToPlayer(player,
@@ -429,6 +484,52 @@ public class Utils
                                         .toList()
                         )
                 );
+            }
+        }
+
+        @SubscribeEvent
+        public static void startTrackingEvent(PlayerEvent.StartTracking event)
+        {
+            if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof SyncedSavedDataEntity synced)
+                PacketDistributorNeo.sendToPlayer(player, synced.createSyncPayload());
+        }
+
+        @SubscribeEvent
+        public static void playerLoggedInSyncSelf(PlayerEvent.PlayerLoggedInEvent event)
+        {
+            if (event.getEntity() instanceof ServerPlayer player && player instanceof SyncedSavedDataEntity synced)
+                PacketDistributorNeo.sendToPlayer(player, synced.createSyncPayload());
+        }
+
+        //forge 1.20.1 has no tick event for every entity, so server-side synced entities are tracked here
+        private static final Set<Entity> SYNCED_ENTITIES = Collections.newSetFromMap(new WeakHashMap<>());
+
+        @SubscribeEvent
+        public static void entityJoinLevelEvent(EntityJoinLevelEvent event)
+        {
+            if (!event.getLevel().isClientSide() && event.getEntity() instanceof SyncedSavedDataEntity)
+                SYNCED_ENTITIES.add(event.getEntity());
+        }
+
+        @SubscribeEvent
+        public static void entityLeaveLevelEvent(EntityLeaveLevelEvent event)
+        {
+            if (!event.getLevel().isClientSide())
+                SYNCED_ENTITIES.remove(event.getEntity());
+        }
+
+        @SubscribeEvent
+        public static void serverTickEvent(TickEvent.ServerTickEvent event)
+        {
+            if (event.phase != TickEvent.Phase.END) return;
+
+            for (Entity entity : List.copyOf(SYNCED_ENTITIES))
+            {
+                if (entity.isRemoved() || !(entity instanceof SyncedSavedDataEntity synced)) continue;
+
+                int interval = synced.savedDataSyncInterval();
+                if (interval > 0 && entity.tickCount % interval == 0)
+                    synced.syncSavedData();
             }
         }
     }

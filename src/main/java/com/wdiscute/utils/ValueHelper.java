@@ -1,7 +1,6 @@
 package com.wdiscute.utils;
 
 import com.mojang.datafixers.util.Pair;
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -17,7 +16,7 @@ public interface ValueHelper
             return;
 
         codec.encodeStart(NbtOps.INSTANCE, data)
-                .resultOrPartial(LogUtils.getLogger()::error)
+                .resultOrPartial(Utils::nothing)
                 .ifPresent(tag -> compoundTag.put(name, tag));
     }
 
@@ -26,7 +25,7 @@ public interface ValueHelper
         Tag tag = compoundTag.get(name);
 
         return codec.decode(NbtOps.INSTANCE, tag)
-                .resultOrPartial(LogUtils.getLogger()::error)
+                .resultOrPartial(Utils::nothing)
                 .map(Pair::getFirst);
     }
 }

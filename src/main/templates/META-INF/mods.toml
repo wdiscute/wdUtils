@@ -1,34 +1,27 @@
-modLoader="javafml" #mandatory
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://discord.gg/WsuFsGSegD"
 
-loaderVersion="[2,]" #mandatory
-
-license="MIT"
-
-issueTrackerURL="https://discord.gg/WsuFsGSegD" #optional
-
-[[mods]] #mandatory
-modId="wdutils"
-version="1.9.3-FORGE-1.20.1"
-displayName="wd's Utils"
-mod_authors="wdiscute"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+displayURL="https://curseforge.com/minecraft/mc-mods/wds-utils"
+logoFile="banner.png"
+authors="wdiscute"
 description='''A set of useful classes and systems for minecraft modders'''
 
-#[[mixins]]
-#config="starcatcher.mixins.json"
-
-#[[accessTransformers]]
-#file="META-INF/accesstransformer.cfg"
-
-[[dependencies.wdutils]] #optional
-modId="forge" #mandatory
-mandatory=true #mandatory
-versionRange="[47.3.10,)" #mandatory
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="${forge_version_range}"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.wdutils]]
+[[dependencies.${mod_id}]]
 modId="minecraft"
-mandatory=true #mandatory
-versionRange="[1.20.1]"
+mandatory=true
+versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"

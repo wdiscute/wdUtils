@@ -2,22 +2,32 @@ package com.wdiscute.utils;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wdiscute.utils.compat.EmiCompat;
 import com.wdiscute.utils.compat.JeiCompat;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
 import net.nikdo53.neobackports.io.StreamCodec;
 import net.nikdo53.neobackports.io.utils.ByteBufCodecs;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -236,6 +246,7 @@ public class ScreenUtils
             resetColor();
         }
 
+        //renders the image centered on x, y
         public void renderCentered(GuiGraphics guiGraphics, int x, int y)
         {
             if (color != -1) setColorInternal();
@@ -251,19 +262,10 @@ public class ScreenUtils
             resetColor();
         }
 
+        //renders the image centered on the current pose origin
         public void renderCentered(GuiGraphics guiGraphics)
         {
-            if (color != -1) setColorInternal();
-
-            guiGraphics.blit(id,
-                    textureWidth / 2, textureHeight / 2,
-                    textureWidth, textureHeight,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-
-            resetColor();
+            renderCentered(guiGraphics, 0, 0);
         }
 
         public void render(GuiGraphics guiGraphics, int x, int y, float scale)
@@ -291,21 +293,6 @@ public class ScreenUtils
                     xOffset, yOffset,
                     sectionWidth, sectionHeight,
                     textureWidth, textureHeight
-            );
-
-            resetColor();
-        }
-
-        private void renderColor(GuiGraphics guiGraphics, int color)
-        {
-            if (color != -1) setColorInternal();
-
-            guiGraphics.blit(id,
-                    0, 0,
-                    0, 0,
-                    0, 0,
-                    0, 0,
-                    0, 0
             );
 
             resetColor();
@@ -437,6 +424,16 @@ public class ScreenUtils
         }
     }
 
+    public static void centeredScrollingText(GuiGraphics guiGraphics, Font font, String text, int centerX, int minX, int maxX, int y, int color)
+    {
+        centeredScrollingText(guiGraphics, font, Component.literal(text), centerX, minX, maxX, y, color, false);
+    }
+
+    public static void centeredScrollingText(GuiGraphics guiGraphics, Font font, Component text, int centerX, int minX, int maxX, int y, int color)
+    {
+        centeredScrollingText(guiGraphics, font, text, centerX, minX, maxX, y, color, false);
+    }
+
     public static void scrollingText(GuiGraphics guiGraphics, Font font, Component text, int minX, int maxX, int y, int color, boolean shadow)
     {
         scrollingText(guiGraphics, font, text, minX, maxX, y, color, shadow, 300);
@@ -493,5 +490,113 @@ public class ScreenUtils
             EmiCompat.displayRecipes(stack);
         else if (ModList.get().isLoaded("jei"))
             JeiCompat.displayRecipes(stack);
+    }
+
+    public static void renderItem(GuiGraphics guiGraphics, ItemStack stack, float rotY, float rotX, float rotZ, int xOffset, int yOffset, float scale)
+    {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+
+        if (player == null || minecraft.level == null)
+            return;
+
+        PoseStack poseStack = guiGraphics.pose();
+        MultiBufferSource.BufferSource bufferSource = minecraft.renderBuffers().bufferSource();
+
+        poseStack.pushPose();
+
+        poseStack.translate(
+                xOffset + 8.0F,
+                yOffset + 8.0F,
+                100.0F
+        );
+
+        float itemScale = 16.0F * scale;
+        poseStack.scale(itemScale, itemScale, itemScale);
+
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotY));
+        poseStack.mulPose(Axis.XP.rotationDegrees(rotX));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(rotZ));
+
+        minecraft.getItemRenderer().renderStatic(
+                stack,
+                ItemDisplayContext.FIXED,
+                LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY,
+                poseStack,
+                bufferSource,
+                minecraft.level,
+                0
+        );
+
+        bufferSource.endBatch();
+
+        poseStack.popPose();
+    }
+
+    public static void fillGradient(GuiGraphics graphics,
+                                    int x1, int y1, int sizeX, int sizeY,
+                                    int topLeft, int topRight,
+                                    int bottomRight, int bottomLeft)
+    {
+        int x2 = x1 + sizeX;
+        int y2 = y1 + sizeY;
+        Matrix4f matrix = graphics.pose().last().pose();
+
+        VertexConsumer buf = graphics.bufferSource().getBuffer(RenderType.gui());
+        buf.vertex(matrix, x1, y1, 0).color(topLeft).endVertex();
+        buf.vertex(matrix, x1, y2, 0).color(bottomLeft).endVertex();
+        buf.vertex(matrix, x2, y2, 0).color(bottomRight).endVertex();
+        buf.vertex(matrix, x2, y1, 0).color(topRight).endVertex();
+    }
+
+    //i totally wrote this code
+    private static int mixArgb(int c1, int c2)
+    {
+        int a = (((c1 >>> 24) & 0xFF) + ((c2 >>> 24) & 0xFF)) / 2;
+        int r = (((c1 >> 16) & 0xFF) + ((c2 >> 16) & 0xFF)) / 2;
+        int g = (((c1 >> 8) & 0xFF) + ((c2 >> 8) & 0xFF)) / 2;
+        int b = ((c1 & 0xFF) + (c2 & 0xFF)) / 2;
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    public static void fillGradient(GuiGraphics graphics,
+                                    int x1, int y1, int sizeX, int sizeY,
+                                    int topLeft, int bottomRight)
+    {
+        int mid = mixArgb(topLeft, bottomRight);
+        fillGradient(graphics, x1, y1, sizeX, sizeY, topLeft, mid, bottomRight, mid);
+    }
+
+    public static int lerpArgb(float t, int from, int to)
+    {
+        t = Mth.clamp(t, 0f, 1f);
+
+        int a = lerpChannel(t, from >>> 24, to >>> 24);
+        int r = lerpChannel(t, (from >> 16) & 0xFF, (to >> 16) & 0xFF);
+        int g = lerpChannel(t, (from >> 8) & 0xFF, (to >> 8) & 0xFF);
+        int b = lerpChannel(t, from & 0xFF, to & 0xFF);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static int lerpChannel(float t, int a, int b)
+    {
+        return Math.round(a + (b - a) * t);
+    }
+
+    public static int gradient(long time, double speed, int... colors)
+    {
+        if (colors.length == 0) return 0;
+        if (colors.length == 1) return colors[0];
+
+        int n = colors.length;
+
+        double pos = Math.floorMod(time, (long) (speed * n)) / speed;
+
+        int i = (int) pos;
+        float t = (float) (pos - i);
+
+        return lerpArgb(t, colors[i], colors[(i + 1) % n]);
     }
 }

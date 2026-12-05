@@ -9,6 +9,8 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
 import net.nikdo53.neobackports.io.StreamCodec;
 import net.nikdo53.neobackports.io.utils.ByteBufCodecs;
+import net.nikdo53.neobackports.registry.DeferredBlock;
+import net.nikdo53.neobackports.registry.DeferredItem;
 
 public record MaybeStack(ResourceLocation identifier, int count, CompoundTag patch)
 {
@@ -40,15 +42,15 @@ public record MaybeStack(ResourceLocation identifier, int count, CompoundTag pat
         this(new ResourceLocation(ns, path));
     }
 
-//    public MaybeStack(DeferredItem<Item> item)
-//    {
-//        this(BuiltInRegistries.ITEM.getKey(item.get()));
-//    }
-//
-//    public MaybeStack(DeferredBlock<Block> block)
-//    {
-//        this(BuiltInRegistries.ITEM.getKey(block.asItem()));
-//    }
+    public MaybeStack(DeferredItem<Item> item)
+    {
+        this(BuiltInRegistries.ITEM.getKey(item.get()));
+    }
+
+    public MaybeStack(DeferredBlock<Block> block)
+    {
+        this(BuiltInRegistries.ITEM.getKey(block.asItem()));
+    }
 
     public MaybeStack(ItemStack stack)
     {
@@ -67,12 +69,11 @@ public record MaybeStack(ResourceLocation identifier, int count, CompoundTag pat
 
     public ItemStack toStack()
     {
-        ItemStack stack = BuiltInRegistries.ITEM.getOptional(identifier)
-                .map(ItemStack::new)
-                .orElse(ItemStack.EMPTY);
+        Item item = toItem();
+        if (item == Items.AIR) return ItemStack.EMPTY;
 
-        stack.setCount(count);
-        stack.deserializeNBT(patch);
+        ItemStack stack = new ItemStack(item, count);
+        if (!patch.isEmpty()) stack.deserializeNBT(patch);
         return stack;
     }
 
