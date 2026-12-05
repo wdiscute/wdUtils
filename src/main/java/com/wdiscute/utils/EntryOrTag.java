@@ -5,7 +5,6 @@ import com.mojang.serialization.DataResult;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -32,7 +31,7 @@ public sealed interface EntryOrTag<T>
         {
             ResourceKey<T> rk = entry.getKey();
 
-            if(rk == null) return false;
+            if (rk == null) return false;
 
             return rk.equals(key);
         }

@@ -246,6 +246,7 @@ public class ScreenUtils
             resetColor();
         }
 
+        //renders the image centered on x, y
         public void renderCentered(GuiGraphics guiGraphics, int x, int y)
         {
             if (color != -1) setColorInternal();
@@ -261,19 +262,10 @@ public class ScreenUtils
             resetColor();
         }
 
+        //renders the image centered on the current pose origin
         public void renderCentered(GuiGraphics guiGraphics)
         {
-            if (color != -1) setColorInternal();
-
-            guiGraphics.blit(id,
-                    textureWidth / 2, textureHeight / 2,
-                    textureWidth, textureHeight,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-
-            resetColor();
+            renderCentered(guiGraphics, 0, 0);
         }
 
         public void render(GuiGraphics guiGraphics, int x, int y, float scale)
@@ -301,21 +293,6 @@ public class ScreenUtils
                     xOffset, yOffset,
                     sectionWidth, sectionHeight,
                     textureWidth, textureHeight
-            );
-
-            resetColor();
-        }
-
-        private void renderColor(GuiGraphics guiGraphics, int color)
-        {
-            if (color != -1) setColorInternal();
-
-            guiGraphics.blit(id,
-                    0, 0,
-                    0, 0,
-                    0, 0,
-                    0, 0,
-                    0, 0
             );
 
             resetColor();
@@ -445,6 +422,16 @@ public class ScreenUtils
             int i1 = Mth.clamp(centerX, minX + i / 2, maxX - i / 2);
             guiGraphics.drawString(font, text.getVisualOrderText(), i1 - font.width(text.getVisualOrderText()) / 2, y, color, shadow);
         }
+    }
+
+    public static void centeredScrollingText(GuiGraphics guiGraphics, Font font, String text, int centerX, int minX, int maxX, int y, int color)
+    {
+        centeredScrollingText(guiGraphics, font, Component.literal(text), centerX, minX, maxX, y, color, false);
+    }
+
+    public static void centeredScrollingText(GuiGraphics guiGraphics, Font font, Component text, int centerX, int minX, int maxX, int y, int color)
+    {
+        centeredScrollingText(guiGraphics, font, text, centerX, minX, maxX, y, color, false);
     }
 
     public static void scrollingText(GuiGraphics guiGraphics, Font font, Component text, int minX, int maxX, int y, int color, boolean shadow)
