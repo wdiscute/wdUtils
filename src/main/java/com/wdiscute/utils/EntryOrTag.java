@@ -13,23 +13,23 @@ import java.util.Optional;
 
 public sealed interface EntryOrTag<T>
 {
-    default String getTranslation(String name)
+    default String getTranslation(String prefix)
     {
         if (this instanceof Entry<T>(ResourceKey<T> key))
-            return name + "." + key.identifier().toLanguageKey();
+            return prefix + "." + key.identifier().toLanguageKey();
         if (this instanceof Tag<T>(TagKey<T> tag))
             return "tag." + tag.location().toLanguageKey();
         return "uuuuhhh something went wrong! Oops...";
     }
 
-    boolean matches(Holder<T> biome, Registry<T> registry);
+    boolean matches(Holder<T> entry, Registry<T> registry);
 
     record Entry<T>(ResourceKey<T> key) implements EntryOrTag<T>
     {
         @Override
-        public boolean matches(Holder<T> biome, Registry<T> registry)
+        public boolean matches(Holder<T> entry, Registry<T> registry)
         {
-            ResourceKey<T> rk = biome.getKey();
+            ResourceKey<T> rk = entry.getKey();
 
             if (rk == null) return false;
 
@@ -40,11 +40,11 @@ public sealed interface EntryOrTag<T>
     record Tag<T>(TagKey<T> tag) implements EntryOrTag<T>
     {
         @Override
-        public boolean matches(Holder<T> biome, Registry<T> registry)
+        public boolean matches(Holder<T> entry, Registry<T> registry)
         {
             Optional<HolderSet.Named<T>> set = registry.get(tag);
 
-            return set.map(holders -> holders.contains(biome)).orElse(false);
+            return set.map(holders -> holders.contains(entry)).orElse(false);
         }
     }
 

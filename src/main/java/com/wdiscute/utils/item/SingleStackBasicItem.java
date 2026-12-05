@@ -7,7 +7,7 @@ public class SingleStackBasicItem extends Item
     @Deprecated
     public SingleStackBasicItem()
     {
-        super(new Item.Properties().stacksTo(1));
+        super(new Properties().stacksTo(1));
     }
 
     public SingleStackBasicItem(Properties properties)

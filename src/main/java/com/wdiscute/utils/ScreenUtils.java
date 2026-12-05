@@ -21,6 +21,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
@@ -199,7 +200,7 @@ public class ScreenUtils
         {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
                     0, 0,
-                    textureWidth, textureHeight,
+                    0, 0,
                     textureWidth, textureHeight,
                     textureWidth, textureHeight,
                     textureWidth, textureHeight,
@@ -213,7 +214,7 @@ public class ScreenUtils
         {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
                     x, y,
-                    textureWidth, textureHeight,
+                    0, 0,
                     textureWidth, textureHeight,
                     textureWidth, textureHeight,
                     textureWidth, textureHeight,
@@ -235,6 +236,27 @@ public class ScreenUtils
             );
 
             resetColor();
+        }
+
+        //renders the image centered on x, y
+        public void renderCentered(GuiGraphicsExtractor guiGraphics, int x, int y)
+        {
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+                    x - textureWidth / 2, y - textureHeight / 2,
+                    0, 0,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight,
+                    textureWidth, textureHeight,
+                    color
+            );
+
+            resetColor();
+        }
+
+        //renders the image centered on the current pose origin
+        public void renderCentered(GuiGraphicsExtractor guiGraphics)
+        {
+            renderCentered(guiGraphics, 0, 0);
         }
 
         public void render(GuiGraphicsExtractor guiGraphics, int x, int y, float xOffset, float yOffset, int sectionWidth, int sectionHeight)
@@ -433,6 +455,72 @@ public class ScreenUtils
     public static void fill(GuiGraphicsExtractor guiGraphics, int x, int y, int sizeX, int sizeY, int color)
     {
         guiGraphics.fill(x, y, x + sizeX, y + sizeY, color);
+    }
+
+    public static void fillGradient(GuiGraphicsExtractor guiGraphics,
+                                    int x, int y, int sizeX, int sizeY,
+                                    int topLeft, int topRight,
+                                    int bottomRight, int bottomLeft)
+    {
+        if (sizeX <= 0 || sizeY <= 0) return;
+
+        guiGraphics.submitGuiElementRenderState(new GradientRectangleRenderState(
+                new Matrix3x2f(guiGraphics.pose()),
+                x, y, x + sizeX, y + sizeY,
+                topLeft, topRight, bottomRight, bottomLeft,
+                guiGraphics.peekScissorStack()
+        ));
+    }
+
+    //diagonal gradient from the top left corner to the bottom right corner
+    public static void fillGradient(GuiGraphicsExtractor guiGraphics,
+                                    int x, int y, int sizeX, int sizeY,
+                                    int topLeft, int bottomRight)
+    {
+        int mid = mixArgb(topLeft, bottomRight);
+        fillGradient(guiGraphics, x, y, sizeX, sizeY, topLeft, mid, bottomRight, mid);
+    }
+
+    //i totally wrote this code
+    private static int mixArgb(int c1, int c2)
+    {
+        int a = (((c1 >>> 24) & 0xFF) + ((c2 >>> 24) & 0xFF)) / 2;
+        int r = (((c1 >> 16) & 0xFF) + ((c2 >> 16) & 0xFF)) / 2;
+        int g = (((c1 >> 8) & 0xFF) + ((c2 >> 8) & 0xFF)) / 2;
+        int b = ((c1 & 0xFF) + (c2 & 0xFF)) / 2;
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    public static int lerpArgb(float t, int from, int to)
+    {
+        t = Math.clamp(t, 0f, 1f);
+
+        int a = lerpChannel(t, from >>> 24, to >>> 24);
+        int r = lerpChannel(t, (from >> 16) & 0xFF, (to >> 16) & 0xFF);
+        int g = lerpChannel(t, (from >> 8) & 0xFF, (to >> 8) & 0xFF);
+        int b = lerpChannel(t, from & 0xFF, to & 0xFF);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static int lerpChannel(float t, int a, int b)
+    {
+        return Math.round(a + (b - a) * t);
+    }
+
+    public static int gradient(long time, double speed, int... colors)
+    {
+        if (colors.length == 0) return 0;
+        if (colors.length == 1) return colors[0];
+
+        int n = colors.length;
+
+        double pos = Math.floorMod(time, (long) (speed * n)) / speed;
+
+        int i = (int) pos;
+        float t = (float) (pos - i);
+
+        return lerpArgb(t, colors[i], colors[(i + 1) % n]);
     }
 
     public static void displayRecipe(ItemStack stack)

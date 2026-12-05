@@ -6,10 +6,10 @@ public class BasicItem extends Item
 {
     public BasicItem()
     {
-        super(new Item.Properties());
+        super(new Properties());
     }
 
-    public BasicItem(Item.Properties properties)
+    public BasicItem(Properties properties)
     {
         super(properties);
     }

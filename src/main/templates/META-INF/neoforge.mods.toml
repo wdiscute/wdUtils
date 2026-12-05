@@ -1,16 +1,14 @@
 license="${mod_license}"
+issueTrackerURL="https://discord.gg/WsuFsGSegD"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+displayURL="https://curseforge.com/minecraft/mc-mods/wds-utils"
+logoFile="banner.png"
 authors="wdiscute"
-description='''
-A set of useful classes and systems for minecraft modders
-'''
-
-#[[mixins]]
-#config="${mod_id}.mixins.json"
+description='''A set of useful classes and systems for minecraft modders'''
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
