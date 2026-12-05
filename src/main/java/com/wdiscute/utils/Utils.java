@@ -3,6 +3,7 @@ package com.wdiscute.utils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wdiscute.utils.network.DataEntrySyncPayload;
+import com.wdiscute.utils.network.EntitySavedDataSyncPayload;
 import com.wdiscute.utils.network.MultiDataEntrySyncPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
@@ -21,6 +22,7 @@ import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -369,6 +371,31 @@ public class Utils
         }
 
         @SubscribeEvent
+        public static void startTrackingEvent(PlayerEvent.StartTracking event)
+        {
+            if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof SyncedSavedDataEntity synced)
+                PacketDistributor.sendToPlayer(player, synced.createSyncPayload());
+        }
+
+        @SubscribeEvent
+        public static void playerLoggedInSyncSelf(PlayerEvent.PlayerLoggedInEvent event)
+        {
+            if (event.getEntity() instanceof ServerPlayer player && player instanceof SyncedSavedDataEntity synced)
+                PacketDistributor.sendToPlayer(player, synced.createSyncPayload());
+        }
+
+        @SubscribeEvent
+        public static void entityTickEvent(EntityTickEvent.Post event)
+        {
+            if (event.getEntity() instanceof SyncedSavedDataEntity synced && !event.getEntity().level().isClientSide())
+            {
+                int interval = synced.savedDataSyncInterval();
+                if (interval > 0 && event.getEntity().tickCount % interval == 0)
+                    synced.syncSavedData();
+            }
+        }
+
+        @SubscribeEvent
         public static void registerPayloads(final RegisterPayloadHandlersEvent event)
         {
             final PayloadRegistrar registrar = event.registrar("1");
@@ -382,6 +409,12 @@ public class Utils
                     MultiDataEntrySyncPayload.TYPE,
                     MultiDataEntrySyncPayload.STREAM_CODEC,
                     MultiDataEntrySyncPayload::handle
+            );
+
+            registrar.playToClient(
+                    EntitySavedDataSyncPayload.TYPE,
+                    EntitySavedDataSyncPayload.STREAM_CODEC,
+                    EntitySavedDataSyncPayload::handle
             );
         }
     }
