@@ -2,10 +2,10 @@ package com.wdiscute.utils;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 //26.1.2 / 26.2: com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//26.3: com.mojang.renderpearl.api.pipeline.RenderPipeline + RenderPipelines.GUI
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2fc;
 import org.jspecify.annotations.Nullable;
@@ -43,9 +43,9 @@ public record GradientRectangleRenderState(
     }
 
     @Override
-    public RenderPipeline pipeline()
+    public GuiPipeline pipeline()
     {
-        return RenderPipelines.GUI;
+        return GuiPipeline.DEFAULT;
     }
 
     @Override

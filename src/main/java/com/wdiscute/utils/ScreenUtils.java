@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -198,7 +198,7 @@ public class ScreenUtils
 
         public void render(GuiGraphicsExtractor guiGraphics)
         {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+            guiGraphics.blit(GuiPipeline.TEXTURED, id,
                     0, 0,
                     0, 0,
                     textureWidth, textureHeight,
@@ -212,7 +212,7 @@ public class ScreenUtils
 
         public void render(GuiGraphicsExtractor guiGraphics, int x, int y)
         {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+            guiGraphics.blit(GuiPipeline.TEXTURED, id,
                     x, y,
                     0, 0,
                     textureWidth, textureHeight,
@@ -226,7 +226,7 @@ public class ScreenUtils
 
         public void render(GuiGraphicsExtractor guiGraphics, int x, int y, float scale)
         {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+            guiGraphics.blit(GuiPipeline.TEXTURED, id,
                     x, y,
                     (int) (textureWidth * scale), (int) (textureHeight * scale),
                     0, 0,
@@ -241,7 +241,7 @@ public class ScreenUtils
         //renders the image centered on x, y
         public void renderCentered(GuiGraphicsExtractor guiGraphics, int x, int y)
         {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+            guiGraphics.blit(GuiPipeline.TEXTURED, id,
                     x - textureWidth / 2, y - textureHeight / 2,
                     0, 0,
                     textureWidth, textureHeight,
@@ -261,7 +261,7 @@ public class ScreenUtils
 
         public void render(GuiGraphicsExtractor guiGraphics, int x, int y, float xOffset, float yOffset, int sectionWidth, int sectionHeight)
         {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, id,
+            guiGraphics.blit(GuiPipeline.TEXTURED, id,
                     x, y,
                     xOffset, yOffset,
                     sectionWidth, sectionHeight,
@@ -276,13 +276,13 @@ public class ScreenUtils
 
     public static void image(GuiGraphicsExtractor guiGraphics, Identifier rl, int x, int y, float xOffset, float yOffset, int textureWidth, int textureHeight)
     {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, rl, x, y, xOffset, yOffset, textureWidth, textureHeight, textureWidth, textureHeight, color);
+        guiGraphics.blit(GuiPipeline.TEXTURED, rl, x, y, xOffset, yOffset, textureWidth, textureHeight, textureWidth, textureHeight, color);
         resetColor();
     }
 
     public static void image(GuiGraphicsExtractor guiGraphics, Identifier rl, int x, int y, int textureWidth, int textureHeight)
     {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, rl, x, y, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight, color);
+        guiGraphics.blit(GuiPipeline.TEXTURED, rl, x, y, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight, color);
         resetColor();
     }
 
@@ -402,7 +402,7 @@ public class ScreenUtils
         }
         else
         {
-            int i1 = Mth.clamp(centerX, minX + i / 2, maxX - i / 2);
+            int i1 = Math.clamp(centerX, minX + i / 2, maxX - i / 2);
             guiGraphics.text(font, text.getVisualOrderText(), i1 - font.width(text.getVisualOrderText()) / 2, y, color, shadow);
         }
     }
@@ -430,7 +430,7 @@ public class ScreenUtils
         }
         else
         {
-            int i1 = Mth.clamp(minX, minX + i / 2, maxX - i / 2);
+            int i1 = Math.clamp(minX, minX + i / 2, maxX - i / 2);
             guiGraphics.text(font, text.getVisualOrderText(), i1 - font.width(text.getVisualOrderText()) / 2, y, color, shadow);
         }
     }
