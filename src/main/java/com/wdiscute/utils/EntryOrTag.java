@@ -29,7 +29,7 @@ public sealed interface EntryOrTag<T>
         @Override
         public boolean matches(Holder<T> entry, Registry<T> registry)
         {
-            ResourceKey<T> rk = entry.getKey();
+            ResourceKey<T> rk = entry.keyOrNull();
 
             if (rk == null) return false;
 
