@@ -12,6 +12,7 @@ public class UtilsInternalClientEvents
     private static void onRegisterPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event)
     {
         event.register(ItemStackPictureInPictureRenderer.RenderState.class, ItemStackPictureInPictureRenderer::new);
+        event.register(ItemSilhouettePictureInPictureRenderer.RenderState.class, ItemSilhouettePictureInPictureRenderer::new);
     }
 
 }

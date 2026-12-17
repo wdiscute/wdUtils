@@ -8,9 +8,11 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -305,6 +307,23 @@ public class ScreenUtils
         poseStack.scale(scale, scale);
         guiGraphics.item(itemStack, 0, 0);
         poseStack.popMatrix();
+    }
+
+    //item drawn all black
+    public static void itemSilhouette(GuiGraphicsExtractor guiGraphics, ItemStack itemStack, int x, int y, float scale)
+    {
+        if (itemStack.isEmpty()) return;
+
+        TrackingItemStackRenderState renderState = new TrackingItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(renderState, itemStack,
+                ItemDisplayContext.GUI, Minecraft.getInstance().level, Minecraft.getInstance().player, 0);
+
+        Matrix3x2f pose = new Matrix3x2f(guiGraphics.pose()).translate(x, y).scale(scale);
+        ScreenRectangle scissor = guiGraphics.peekScissorStack();
+
+        guiGraphics.submitPictureInPictureRenderState(new ItemSilhouettePictureInPictureRenderer.RenderState(
+                renderState, pose, 0, 0, 16, 16, 16, scissor,
+                PictureInPictureRenderState.getBounds(0, 0, 16, 16, pose, scissor)));
     }
 
 
