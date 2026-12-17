@@ -334,6 +334,19 @@ public class ScreenUtils
         poseStack.popPose();
     }
 
+    //item drawn all black
+    public static void itemSilhouette(GuiGraphics guiGraphics, ItemStack itemStack, int x, int y, float scale)
+    {
+        guiGraphics.flush();
+        RenderSystem.setShaderColor(0, 0, 0, 1);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(x, y, 0);
+        guiGraphics.pose().scale(scale, scale, 1);
+        guiGraphics.renderItem(itemStack, 0, 0);
+        guiGraphics.pose().popPose();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
 
     //
     //  ,--.                        ,--.
