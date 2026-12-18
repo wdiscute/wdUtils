@@ -32,9 +32,9 @@ public sealed interface EntryOrTag<T>
     {
         List<Holder<T>> list = new ArrayList<>();
         if (this instanceof Entry<T>(ResourceKey<T> key))
-            registry.getHolder(key).ifPresent(list::add);
+            registry.get(key).ifPresent(list::add);
         if (this instanceof Tag<T>(TagKey<T> tag))
-            registry.getTag(tag).ifPresent(o -> o.forEach(list::add));
+            registry.getTagOrEmpty(tag).forEach(list::add);
         return list;
     }
 
