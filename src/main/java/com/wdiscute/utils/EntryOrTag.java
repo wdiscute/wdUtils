@@ -1,5 +1,6 @@
 package com.wdiscute.utils;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.Holder;
@@ -9,6 +10,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public sealed interface EntryOrTag<T>
@@ -23,6 +26,17 @@ public sealed interface EntryOrTag<T>
     }
 
     boolean matches(Holder<T> entry, Registry<T> registry);
+
+    //the entry, or every entry in the tag
+    default List<Holder<T>> getHolders(Registry<T> registry)
+    {
+        List<Holder<T>> list = new ArrayList<>();
+        if (this instanceof Entry<T>(ResourceKey<T> key))
+            registry.getHolder(key).ifPresent(list::add);
+        if (this instanceof Tag<T>(TagKey<T> tag))
+            registry.getTag(tag).ifPresent(o -> o.forEach(list::add));
+        return list;
+    }
 
     record Entry<T>(ResourceKey<T> key) implements EntryOrTag<T>
     {
@@ -78,5 +92,32 @@ public sealed interface EntryOrTag<T>
                     case Tag<T> t -> "#" + t.tag().location();
                 }
         );
+    }
+
+    //an id, a #tag, or a list of them, single entries are written without the list
+    static <T> Codec<List<EntryOrTag<T>>> listCodec(ResourceKey<? extends Registry<T>> registryKey)
+    {
+        Codec<EntryOrTag<T>> codec = codec(registryKey);
+        return Codec.either(codec, codec.listOf()).xmap(o -> o.map(List::of, l -> l), EntryOrTag::compact);
+    }
+
+    private static <T> Either<EntryOrTag<T>, List<EntryOrTag<T>>> compact(List<EntryOrTag<T>> list)
+    {
+        if (list.size() == 1) return Either.left(list.getFirst());
+        return Either.right(list);
+    }
+
+    static <T> boolean matchesAny(List<EntryOrTag<T>> entries, Holder<T> entry, Registry<T> registry)
+    {
+        return entries.stream().anyMatch(o -> o.matches(entry, registry));
+    }
+
+    //every entry, with tags expanded
+    static <T> List<Holder<T>> getHolders(List<EntryOrTag<T>> entries, Registry<T> registry)
+    {
+        List<Holder<T>> list = new ArrayList<>();
+        for (EntryOrTag<T> entry : entries)
+            list.addAll(entry.getHolders(registry));
+        return list;
     }
 }
