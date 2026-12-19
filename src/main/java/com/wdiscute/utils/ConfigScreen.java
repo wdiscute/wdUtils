@@ -1,6 +1,7 @@
 package com.wdiscute.utils;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -735,10 +736,8 @@ public class ConfigScreen extends Screen
     @Override
     public boolean keyPressed(KeyEvent event)
     {
-        int keyCode = event.key();
-
         //esc closes the color picker
-        if (picker != null && keyCode == 256)
+        if (picker != null && event.isEscape())
         {
             picker = null;
             return true;
@@ -746,10 +745,10 @@ public class ConfigScreen extends Screen
 
         //row shortcuts
         for (Row row : rows)
-            if (row.keyPressed(keyCode)) return true;
+            if (row.keyPressed(event)) return true;
 
         //esc and enter leave the focused box
-        if (focused != null && (keyCode == 256 || keyCode == 257 || keyCode == 335))
+        if (focused != null && (event.isEscape() || event.isConfirmation()))
         {
             focus(null);
             return true;
@@ -759,7 +758,7 @@ public class ConfigScreen extends Screen
             return true;
 
         //ctrl + f focuses search
-        if (keyCode == 70 && event.hasControlDown())
+        if (event.key() == InputConstants.KEY_F && event.hasControlDown())
         {
             focus(search);
             return true;
@@ -973,7 +972,7 @@ public class ConfigScreen extends Screen
         {
         }
 
-        boolean keyPressed(int keyCode)
+        boolean keyPressed(KeyEvent event)
         {
             return false;
         }
@@ -1530,6 +1529,7 @@ public class ConfigScreen extends Screen
     class ItemRow extends TextRow
     {
         ItemStack stack = ItemStack.EMPTY;
+        boolean preview;
         String suggestion;
 
         ItemRow(ModConfigSpec.ConfigValue<?> cv, ModConfigSpec.ValueSpec vs)
@@ -1551,7 +1551,13 @@ public class ConfigScreen extends Screen
         void typed(String text)
         {
             super.typed(text);
-            stack = new MaybeStack(Identifier.parse((String) pending)).toStack();
+            MaybeStack ms = new MaybeStack(Identifier.parse((String) pending));
+
+            //no icon outside a world
+            preview = ms.toItem().builtInRegistryHolder().areComponentsBound();
+            stack = ItemStack.EMPTY;
+            if (preview)
+                stack = ms.toStack();
 
             //shortest item id that starts with the text
             suggestion = null;
@@ -1580,10 +1586,10 @@ public class ConfigScreen extends Screen
 
         //tab fills in the suggestion
         @Override
-        boolean keyPressed(int keyCode)
+        boolean keyPressed(KeyEvent event)
         {
             if (box != focused) return false;
-            if (keyCode != 258) return false;
+            if (!event.isCycleFocus()) return false;
             if (suggestion == null) return false;
 
             box.setValue(suggestion);
@@ -1594,6 +1600,13 @@ public class ConfigScreen extends Screen
         @Override
         void renderWidget(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY)
         {
+            //id box only
+            if (!preview)
+            {
+                field(guiGraphics, box, invalid, wx, ww, mouseX, mouseY);
+                return;
+            }
+
             //item icon
             rect(guiGraphics, wx, y + 3, 16, 16, FIELD);
             ScreenUtils.item(guiGraphics, stack, wx, y + 3);
