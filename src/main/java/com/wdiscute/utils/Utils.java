@@ -17,8 +17,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -38,8 +42,16 @@ public class Utils
 
     public static final Random r = new Random();
 
-    public Utils()
+    public Utils(ModContainer container)
     {
+        //test config, dev only
+        if (!FMLEnvironment.isProduction())
+        {
+            container.registerConfig(ModConfig.Type.CLIENT, DevConfig.SPEC_CLIENT);
+            container.registerConfig(ModConfig.Type.COMMON, DevConfig.SPEC_COMMON);
+            container.registerConfig(ModConfig.Type.SERVER, DevConfig.SPEC_SERVER);
+            Utils.registerConfigScreen(0xFF6C8CFF);
+        }
     }
 
     public static Identifier rl(String ns, String path)
@@ -192,6 +204,13 @@ public class Utils
     {
         if (o == null)
             action.accept(null);
+    }
+
+    //call from the mod constructor to add a config screen to the mods list, accent is an argb color
+    public static void registerConfigScreen(int accent)
+    {
+        if (FMLEnvironment.getDist().isClient())
+            ConfigScreen.register(ModLoadingContext.get(), accent);
     }
 
     public static boolean i18nExists(String key)
