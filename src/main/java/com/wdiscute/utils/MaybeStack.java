@@ -75,6 +75,7 @@ public record MaybeStack(Identifier identifier, int count, DataComponentPatch pa
     {
         Item item = toItem();
         if (item == Items.AIR) return ItemStack.EMPTY;
+        if (!item.builtInRegistryHolder().areComponentsBound()) return ItemStack.EMPTY;
 
         ItemStack stack = new ItemStack(item, count);
         stack.applyComponents(patch);
