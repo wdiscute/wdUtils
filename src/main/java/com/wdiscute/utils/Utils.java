@@ -24,7 +24,10 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import net.nikdo53.neobackports.event.RegisterPayloadHandlersEvent;
 import net.nikdo53.neobackports.io.StreamCodec;
@@ -43,6 +46,15 @@ public class Utils
 
     public Utils()
     {
+        //test config, dev only
+        if (!FMLEnvironment.production)
+        {
+            ModLoadingContext context = ModLoadingContext.get();
+            context.registerConfig(ModConfig.Type.CLIENT, DevConfig.SPEC_CLIENT);
+            context.registerConfig(ModConfig.Type.COMMON, DevConfig.SPEC_COMMON);
+            context.registerConfig(ModConfig.Type.SERVER, DevConfig.SPEC_SERVER);
+            Utils.registerConfigScreen(0xFF6C8CFF);
+        }
     }
 
     public static ResourceLocation rl(String ns, String path)
@@ -195,6 +207,13 @@ public class Utils
     {
         if (o == null)
             action.accept(null);
+    }
+
+    //call from the mod constructor to add a config screen to the mods list, accent is an argb color
+    public static void registerConfigScreen(int accent)
+    {
+        if (FMLEnvironment.dist.isClient())
+            ConfigScreen.register(ModLoadingContext.get(), accent);
     }
 
     public static boolean i18nExists(String key)
