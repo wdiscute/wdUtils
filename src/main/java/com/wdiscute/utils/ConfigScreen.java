@@ -1,6 +1,7 @@
 package com.wdiscute.utils;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.wdiscute.utils.network.ServerConfigChangePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,6 +11,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FastColor;
@@ -21,6 +23,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ConfigTracker;
 import net.minecraftforge.fml.config.ModConfig;
+import net.nikdo53.neobackports.io.networking.PacketDistributorNeo;
 
 import java.awt.Color;
 import java.math.BigDecimal;
@@ -46,6 +49,7 @@ public class ConfigScreen extends Screen
     final String modId;
     final int accent;
     final List<ForgeConfigSpec> specs = new ArrayList<>();
+    final List<ModConfig> remoteConfigs = new ArrayList<>();
     final List<Group> groups = new ArrayList<>();
     final List<Row> rows = new ArrayList<>();
     final List<FlatButton> buttons = new ArrayList<>();
@@ -158,19 +162,26 @@ public class ConfigScreen extends Screen
             {
                 if (!config.getModId().equals(modId)) continue;
                 if (config.getConfigData() == null) continue;
-                if (type == ModConfig.Type.SERVER && !minecraft.hasSingleplayerServer()) continue;
+                if (type == ModConfig.Type.SERVER && minecraft.player == null) continue;
                 if (!(config.getSpec() instanceof ForgeConfigSpec spec)) continue;
+
+                //server configs on a dedicated server, only ops can change them
+                boolean remote = type == ModConfig.Type.SERVER && !minecraft.hasSingleplayerServer();
+                boolean locked = remote && !minecraft.player.hasPermissions(2);
+                if (remote)
+                    remoteConfigs.add(config);
 
                 //config type group
                 specs.add(spec);
                 Group group = new Group(Component.translatable("wdutils.config." + type.name().toLowerCase(Locale.ROOT)), null, 0, null);
+                group.locked = locked;
                 groups.add(group);
-                addValues(spec, spec.getValues(), new ArrayList<>(), group);
+                addValues(spec, config, locked, spec.getValues(), new ArrayList<>(), group);
             }
         }
     }
 
-    void addValues(ForgeConfigSpec spec, UnmodifiableConfig values, List<String> path, Group group)
+    void addValues(ForgeConfigSpec spec, ModConfig config, boolean locked, UnmodifiableConfig values, List<String> path, Group group)
     {
         //values
         for (Object o : values.valueMap().values())
@@ -178,6 +189,10 @@ public class ConfigScreen extends Screen
             if (o instanceof ForgeConfigSpec.ConfigValue<?> cv)
             {
                 Row row = row(spec, cv);
+                row.config = config;
+                row.locked = locked;
+                if (locked)
+                    row.tooltip.add(Component.translatable("wdutils.config.op_only").withStyle(ChatFormatting.RED));
                 group.rows.add(row);
                 rows.add(row);
             }
@@ -197,7 +212,7 @@ public class ConfigScreen extends Screen
 
                 Group section = new Group(label(spec.getLevelTranslationKey(sectionPath), entry.getKey()), description, sectionPath.size(), group);
                 groups.add(section);
-                addValues(spec, uc, sectionPath, section);
+                addValues(spec, config, locked, uc, sectionPath, section);
             }
         }
     }
@@ -647,6 +662,9 @@ public class ConfigScreen extends Screen
                     if (!row.visible) continue;
                     if (!inside(mouseX, mouseY, row.x, row.y, row.w, 22)) continue;
 
+                    //locked rows can't be edited
+                    if (row.locked) return true;
+
                     //reset button
                     if (inside(mouseX, mouseY, row.x + row.w - 18, row.y + 3, 16, 16))
                     {
@@ -793,6 +811,17 @@ public class ConfigScreen extends Screen
     //apply and save edited values
     void save()
     {
+        //server configs on a dedicated server are sent to it
+        for (ModConfig config : remoteConfigs)
+        {
+            List<ServerConfigChangePayload.Change> changes = new ArrayList<>();
+            for (Row row : rows)
+                if (row.config == config && row.changed())
+                    changes.add(new ServerConfigChangePayload.Change(row.value.getPath(), ServerConfigChangePayload.write(row.pending)));
+            if (!changes.isEmpty())
+                PacketDistributorNeo.sendToServer(new ServerConfigChangePayload(config.getFileName(), changes));
+        }
+
         for (Row row : rows)
             if (row.changed())
                 row.value.set(row.pending);
@@ -809,6 +838,7 @@ public class ConfigScreen extends Screen
         final Group parent;
         final List<Row> rows = new ArrayList<>();
         boolean collapsed;
+        boolean locked;
         boolean visible;
         int top;
         int sideY;
@@ -868,7 +898,9 @@ public class ConfigScreen extends Screen
             //config type header
             if (depth == 0)
             {
-                Component text = name.copy().withStyle(ChatFormatting.BOLD);
+                MutableComponent text = name.copy().withStyle(ChatFormatting.BOLD);
+                if (locked)
+                    text.append(" ").append(Component.translatable("wdutils.config.read_only"));
                 ScreenUtils.text(guiGraphics, font, text, x + 2, y + 10, accent, false);
                 ScreenUtils.fill(guiGraphics, x + 8 + font.width(text), y + 14, w - 8 - font.width(text), 1, LINE);
                 return;
@@ -904,6 +936,8 @@ public class ConfigScreen extends Screen
         final String searchText;
         final List<Component> tooltip = new ArrayList<>();
         Object pending;
+        ModConfig config;
+        boolean locked;
         boolean visible;
         float hover;
         int top;
@@ -979,6 +1013,10 @@ public class ConfigScreen extends Screen
 
         void render(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered)
         {
+            //locked rows follow the synced value
+            if (locked && changed())
+                set(value.get());
+
             //hover background
             rect(guiGraphics, x, y, w, 22, FastColor.ARGB32.lerp(hover, 0x00FFFFFF, 0x0CFFFFFF));
 
@@ -987,15 +1025,19 @@ public class ConfigScreen extends Screen
                 ScreenUtils.fill(guiGraphics, x, y + 5, 2, 12, accent);
 
             //label
-            ScreenUtils.text(guiGraphics, font, label, x + 8, y + 7, TEXT, false, wx - x - 16);
+            ScreenUtils.text(guiGraphics, font, label, x + 8, y + 7, locked ? TEXT_DIM : TEXT, false, wx - x - 16);
 
             //value widget
             renderWidget(guiGraphics, mouseX, mouseY);
 
+            //greyed out when locked
+            if (locked)
+                rect(guiGraphics, wx, y + 3, ww, 16, 0xB00A0B0E);
+
             //reset button
-            boolean resetHovered = hovered && !isDefault() && inside(mouseX, mouseY, x + w - 18, y + 3, 16, 16);
+            boolean resetHovered = hovered && !locked && !isDefault() && inside(mouseX, mouseY, x + w - 18, y + 3, 16, 16);
             int resetColor = TEXT_DIM;
-            if (isDefault())
+            if (isDefault() || locked)
                 resetColor = LINE;
             else if (resetHovered)
                 resetColor = accent;
@@ -1004,7 +1046,7 @@ public class ConfigScreen extends Screen
             icon(guiGraphics, "reset", 6, 6, x + w - 10, y + 11, resetColor);
 
             //tooltips
-            if (hovered && mouseX < wx)
+            if (hovered && (mouseX < wx || locked))
                 ScreenUtils.Tooltip.set(tooltip);
             if (resetHovered)
                 ScreenUtils.Tooltip.set(Component.translatable("wdutils.config.reset"));

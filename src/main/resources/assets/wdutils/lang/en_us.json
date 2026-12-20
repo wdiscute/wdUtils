@@ -18,5 +18,7 @@
   "wdutils.config.restart": "Needs a world restart",
   "wdutils.config.empty": "Nothing to configure here",
   "wdutils.config.no_results": "No matching options",
+  "wdutils.config.read_only": "(read only)",
+  "wdutils.config.op_only": "Only operators can change this",
   "wdutils.configuration.hud_scale": "Hud scale"
 }
