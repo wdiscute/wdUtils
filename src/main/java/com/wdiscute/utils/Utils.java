@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wdiscute.utils.network.DataEntrySyncPayload;
 import com.wdiscute.utils.network.EntitySavedDataSyncPayload;
 import com.wdiscute.utils.network.MultiDataEntrySyncPayload;
+import com.wdiscute.utils.network.ServerConfigChangePayload;
+import com.wdiscute.utils.network.ServerConfigSyncPayload;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
@@ -39,6 +41,9 @@ public class Utils
     public static final String MOD_ID = "wdutils";
 
     public static final Random r = new Random();
+
+    //mods with a config screen from registerConfigScreen
+    public static final Set<String> CONFIG_SCREEN_MODS = new HashSet<>();
 
     public Utils(ModContainer container)
     {
@@ -207,6 +212,7 @@ public class Utils
     //call from the mod constructor to add a config screen to the mods list, accent is an argb color
     public static void registerConfigScreen(int accent)
     {
+        CONFIG_SCREEN_MODS.add(ModLoadingContext.get().getActiveNamespace());
         if (FMLEnvironment.dist.isClient())
             ConfigScreen.register(ModLoadingContext.get(), accent);
     }
@@ -460,6 +466,18 @@ public class Utils
                     EntitySavedDataSyncPayload.TYPE,
                     EntitySavedDataSyncPayload.STREAM_CODEC,
                     EntitySavedDataSyncPayload::handle
+            );
+
+            registrar.playToServer(
+                    ServerConfigChangePayload.TYPE,
+                    ServerConfigChangePayload.STREAM_CODEC,
+                    ServerConfigChangePayload::handle
+            );
+
+            registrar.playToClient(
+                    ServerConfigSyncPayload.TYPE,
+                    ServerConfigSyncPayload.STREAM_CODEC,
+                    ServerConfigSyncPayload::handle
             );
         }
     }
