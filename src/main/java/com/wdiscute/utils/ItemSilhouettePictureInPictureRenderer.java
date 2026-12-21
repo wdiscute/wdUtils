@@ -1,10 +1,12 @@
 package com.wdiscute.utils;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -16,6 +18,12 @@ import org.joml.Matrix3x2f;
 
 public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictureRenderer<ItemSilhouettePictureInPictureRenderer.RenderState>
 {
+    //gui textured with a flat color fragment shader
+    public static RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Utils.rl(Utils.MOD_ID, "pipeline/item_silhouette"))
+            .withFragmentShader(Utils.rl(Utils.MOD_ID, "core/item_silhouette"))
+            .build();
+
     private final BlitCatcher blitCatcher = new BlitCatcher();
 
     public ItemSilhouettePictureInPictureRenderer(MultiBufferSource.BufferSource bufferSource)
@@ -35,15 +43,15 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
     @Override
     protected void blitTexture(RenderState state, GuiRenderState guiRenderState)
     {
-        //grab the normal blit and add it again tinted black
+        //grab the normal blit and add it again with the silhouette pipeline
         super.blitTexture(state, blitCatcher);
         BlitRenderState blit = blitCatcher.blit;
 
         guiRenderState.addBlitToCurrentLayer(new BlitRenderState(
-                blit.pipeline(), blit.textureSetup(), blit.pose(),
+                PIPELINE, blit.textureSetup(), blit.pose(),
                 blit.x0(), blit.y0(), blit.x1(), blit.y1(),
                 blit.u0(), blit.u1(), blit.v0(), blit.v1(),
-                0xff000000,
+                state.color(),
                 blit.scissorArea(), blit.bounds()));
     }
 
@@ -78,7 +86,7 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
 
     public record RenderState(TrackingItemStackRenderState item, Matrix3x2f pose,
                               int x0, int y0, int x1, int y1, float scale,
-                              ScreenRectangle scissorArea, ScreenRectangle bounds) implements PictureInPictureRenderState
+                              ScreenRectangle scissorArea, ScreenRectangle bounds, int color) implements PictureInPictureRenderState
     {
     }
 }
