@@ -365,9 +365,16 @@ public class ScreenUtils
             () ->
             {
                 o.setupRenderState();
+                //blend the color alpha on cutout types too
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
                 RenderSystem.setShader(() -> silhouetteShader);
             },
-            o::clearRenderState) {});
+            () ->
+            {
+                o.clearRenderState();
+                RenderSystem.disableBlend();
+            }) {});
 
     //item drawn as a flat argb color
     public static void itemSilhouette(GuiGraphics guiGraphics, ItemStack itemStack, int x, int y, float scale, int color)
