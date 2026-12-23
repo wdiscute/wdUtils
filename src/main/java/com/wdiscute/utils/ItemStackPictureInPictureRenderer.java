@@ -17,15 +17,15 @@ import net.minecraft.util.LightCoordsUtil;
 //thank you XFactHD on Neoforge's Discord
 public final class ItemStackPictureInPictureRenderer extends PictureInPictureRenderer<ItemStackPictureInPictureRenderer.RenderState>
 {
-    private final SubmitNodeCollector submitNodeCollector;
-    private final FeatureRenderDispatcher featureRenderDispatcher;
-    private Object lastModelIdentity = null;
-    private float lastRotY = 0;
-    private float lastRotX = 0;
-    private float lastRotZ = 0;
-    private float lastScale = 0;
-    private float lastX1 = 0;
-    private float lastY1 = 0;
+    public final SubmitNodeCollector submitNodeCollector;
+    public final FeatureRenderDispatcher featureRenderDispatcher;
+    public Object lastModelIdentity = null;
+    public float lastRotY = 0;
+    public float lastRotX = 0;
+    public float lastRotZ = 0;
+    public float lastScale = 0;
+    public float lastX1 = 0;
+    public float lastY1 = 0;
 
     public ItemStackPictureInPictureRenderer(MultiBufferSource.BufferSource bufferSource)
     {
@@ -35,7 +35,7 @@ public final class ItemStackPictureInPictureRenderer extends PictureInPictureRen
     }
 
     @Override
-    protected void renderToTexture(RenderState state, PoseStack poseStack)
+    public void renderToTexture(RenderState state, PoseStack poseStack)
     {
         TrackingItemStackRenderState renderState = state.renderState;
 
@@ -61,13 +61,13 @@ public final class ItemStackPictureInPictureRenderer extends PictureInPictureRen
     }
 
     @Override
-    protected float getTranslateY(int height, int guiScale)
+    public float getTranslateY(int height, int guiScale)
     {
         return height / 2F;
     }
 
     @Override
-    protected boolean textureIsReadyToBlit(RenderState state)
+    public boolean textureIsReadyToBlit(RenderState state)
     {
         if (state.rotY != lastRotY
             || state.rotZ != lastRotZ
@@ -83,7 +83,7 @@ public final class ItemStackPictureInPictureRenderer extends PictureInPictureRen
     }
 
     @Override
-    protected String getTextureLabel()
+    public String getTextureLabel()
     {
         return "ItemStack PIP Renderer";
     }

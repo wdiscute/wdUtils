@@ -24,7 +24,7 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
             .withFragmentShader(Utils.rl(Utils.MOD_ID, "core/item_silhouette"))
             .build();
 
-    private final BlitCatcher blitCatcher = new BlitCatcher();
+    public final BlitCatcher blitCatcher = new BlitCatcher();
 
     public ItemSilhouettePictureInPictureRenderer(MultiBufferSource.BufferSource bufferSource)
     {
@@ -32,7 +32,7 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
     }
 
     @Override
-    protected void renderToTexture(RenderState state, PoseStack poseStack)
+    public void renderToTexture(RenderState state, PoseStack poseStack)
     {
         poseStack.scale(1, -1, -1);
         FeatureRenderDispatcher dispatcher = Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
@@ -41,7 +41,7 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
     }
 
     @Override
-    protected void blitTexture(RenderState state, GuiRenderState guiRenderState)
+    public void blitTexture(RenderState state, GuiRenderState guiRenderState)
     {
         //grab the normal blit and add it again with the silhouette pipeline
         super.blitTexture(state, blitCatcher);
@@ -56,13 +56,13 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
     }
 
     @Override
-    protected float getTranslateY(int height, int guiScale)
+    public float getTranslateY(int height, int guiScale)
     {
         return height / 2F;
     }
 
     @Override
-    protected String getTextureLabel()
+    public String getTextureLabel()
     {
         return "item silhouette";
     }
@@ -73,9 +73,9 @@ public final class ItemSilhouettePictureInPictureRenderer extends PictureInPictu
         return RenderState.class;
     }
 
-    private static class BlitCatcher extends GuiRenderState
+    public static class BlitCatcher extends GuiRenderState
     {
-        BlitRenderState blit;
+        public BlitRenderState blit;
 
         @Override
         public void addBlitToCurrentLayer(BlitRenderState blitState)

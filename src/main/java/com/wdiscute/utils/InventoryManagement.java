@@ -17,9 +17,9 @@ public class InventoryManagement
     //Containers already implement Iterable<ItemStack> on 26.x; kept so code written against 1.21.1 works unchanged
     public static class ContainerIterator implements Iterable<ItemStack>, Iterator<ItemStack>
     {
-        private final Container container;
-        private int index;
-        private final int size;
+        public final Container container;
+        public int index;
+        public final int size;
 
         @Override
         public Iterator<ItemStack> iterator()

@@ -10,14 +10,14 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 public class UtilsInternalClientEvents
 {
     @SubscribeEvent
-    private static void onRegisterPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event)
+    public static void onRegisterPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event)
     {
         event.register(ItemStackPictureInPictureRenderer.RenderState.class, ItemStackPictureInPictureRenderer::new);
         event.register(ItemSilhouettePictureInPictureRenderer.RenderState.class, ItemSilhouettePictureInPictureRenderer::new);
     }
 
     @SubscribeEvent
-    private static void onRegisterRenderPipelines(RegisterRenderPipelinesEvent event)
+    public static void onRegisterRenderPipelines(RegisterRenderPipelinesEvent event)
     {
         event.registerPipeline(ItemSilhouettePictureInPictureRenderer.PIPELINE);
     }
