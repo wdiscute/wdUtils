@@ -13,7 +13,7 @@ public class ConfigColor
     public final ModConfigSpec.ConfigValue<String> value;
     public final boolean alpha;
 
-    ConfigColor(ModConfigSpec.ConfigValue<String> value, boolean alpha)
+    public ConfigColor(ModConfigSpec.ConfigValue<String> value, boolean alpha)
     {
         this.value = value;
         this.alpha = alpha;

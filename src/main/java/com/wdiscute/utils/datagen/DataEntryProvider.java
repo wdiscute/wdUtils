@@ -14,9 +14,9 @@ import java.util.concurrent.CompletableFuture;
 
 public class DataEntryProvider<T> implements DataProvider
 {
-    private final DataEntry<T> dataEntry;
-    private final PackOutput output;
-    private final T data;
+    public final DataEntry<T> dataEntry;
+    public final PackOutput output;
+    public final T data;
 
     public DataEntryProvider(PackOutput output, DataEntry<T> dataEntry, T data)
     {
@@ -48,11 +48,11 @@ public class DataEntryProvider<T> implements DataProvider
 
     public static class MultiEntry<T> implements DataProvider
     {
-        private final DataEntry.MultiEntry<T> dataEntry;
-        private final PackOutput output;
-        private final List<T> dataToAdd;
-        private final List<T> dataToRemove;
-        private String customDatapackName;
+        public final DataEntry.MultiEntry<T> dataEntry;
+        public final PackOutput output;
+        public final List<T> dataToAdd;
+        public final List<T> dataToRemove;
+        public String customDatapackName;
 
         public MultiEntry(PackOutput output, DataEntry.MultiEntry<T> dataEntry, List<T> dataToAdd, List<T> dataToRemove)
         {
