@@ -13,7 +13,7 @@ public class DevConfig
         OFF
     }
 
-    private static final ForgeConfigSpec.Builder BUILDER_CLIENT = new ForgeConfigSpec.Builder();
+    public static final ForgeConfigSpec.Builder BUILDER_CLIENT = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.BooleanValue SHOW_TOOLTIPS = BUILDER_CLIENT
             .comment("Shows extra tooltips on items")
@@ -78,10 +78,10 @@ public class DevConfig
     public static final ForgeConfigSpec.IntValue OPTION_9 = BUILDER_CLIENT.defineInRange("option_9", 3, 0, 10);
     public static final ForgeConfigSpec.IntValue OPTION_10 = BUILDER_CLIENT.defineInRange("option_10", 7, 0, 10);
 
-    static final ForgeConfigSpec SPEC_CLIENT = BUILDER_CLIENT.pop().build();
+    public static final ForgeConfigSpec SPEC_CLIENT = BUILDER_CLIENT.pop().build();
 
 
-    private static final ForgeConfigSpec.Builder BUILDER_COMMON = new ForgeConfigSpec.Builder();
+    public static final ForgeConfigSpec.Builder BUILDER_COMMON = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.IntValue TICK_DELAY = BUILDER_COMMON
             .comment("Ticks between updates")
@@ -109,10 +109,10 @@ public class DevConfig
             .comment("A long with a huge range")
             .defineInRange("max_count", 64L, 0L, Long.MAX_VALUE);
 
-    static final ForgeConfigSpec SPEC_COMMON = BUILDER_COMMON.pop().build();
+    public static final ForgeConfigSpec SPEC_COMMON = BUILDER_COMMON.pop().build();
 
 
-    private static final ForgeConfigSpec.Builder BUILDER_SERVER = new ForgeConfigSpec.Builder();
+    public static final ForgeConfigSpec.Builder BUILDER_SERVER = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.DoubleValue DIFFICULTY_MULTIPLIER = BUILDER_SERVER
             .comment("Multiplies every difficulty value")
@@ -132,5 +132,5 @@ public class DevConfig
             .comment("Cut taken from every sale")
             .defineInRange("tax_rate", 0.1, 0, 1);
 
-    static final ForgeConfigSpec SPEC_SERVER = BUILDER_SERVER.pop().build();
+    public static final ForgeConfigSpec SPEC_SERVER = BUILDER_SERVER.pop().build();
 }

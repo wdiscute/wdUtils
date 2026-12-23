@@ -13,7 +13,7 @@ public class ConfigColor
     public final ForgeConfigSpec.ConfigValue<String> value;
     public final boolean alpha;
 
-    ConfigColor(ForgeConfigSpec.ConfigValue<String> value, boolean alpha)
+    public ConfigColor(ForgeConfigSpec.ConfigValue<String> value, boolean alpha)
     {
         this.value = value;
         this.alpha = alpha;

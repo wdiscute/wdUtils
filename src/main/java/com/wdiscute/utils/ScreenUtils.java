@@ -1,8 +1,12 @@
 package com.wdiscute.utils;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -17,21 +21,29 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
 import net.nikdo53.neobackports.io.StreamCodec;
 import net.nikdo53.neobackports.io.utils.ByteBufCodecs;
 import org.joml.Matrix4f;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class ScreenUtils
 {
@@ -45,8 +57,8 @@ public class ScreenUtils
 
     public static class Tooltip
     {
-        private static List<Component> tooltip = null;
-        private static ItemStack stack = null;
+        public static List<Component> tooltip = null;
+        public static ItemStack stack = null;
 
         public static void set(ItemStack stack)
         {
@@ -129,7 +141,7 @@ public class ScreenUtils
     // `---'  `---'  `--'  `---'  `--'
     //
 
-    private static int color = -1;
+    public static int color = -1;
 
     // 0-255
     public static void setAlpha(int alpha)
@@ -345,6 +357,76 @@ public class ScreenUtils
         guiGraphics.renderItem(itemStack, 0, 0);
         guiGraphics.pose().popPose();
         RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    static ShaderInstance silhouetteShader;
+
+    //glint gets written here and thrown away
+    static BufferBuilder glintBuffer = new BufferBuilder(256);
+
+    //item render type with the silhouette shader swapped in
+    static Function<RenderType, RenderType> silhouetteTypes = Util.memoize(o -> new RenderType(
+            "wdutils_item_silhouette", o.format(), o.mode(), o.bufferSize(), o.affectsCrumbling(), false,
+            () ->
+            {
+                o.setupRenderState();
+                //blend the color alpha on cutout types too
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShader(() -> silhouetteShader);
+            },
+            () ->
+            {
+                o.clearRenderState();
+                RenderSystem.disableBlend();
+            }) {});
+
+    //item drawn as a flat argb color
+    public static void itemSilhouette(GuiGraphics guiGraphics, ItemStack itemStack, int x, int y, float scale, int color)
+    {
+        if (itemStack.isEmpty()) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        MultiBufferSource.BufferSource bs = guiGraphics.bufferSource();
+
+        //entity render types drawn with the silhouette shader, no glint
+        glintBuffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        MultiBufferSource source = o ->
+        {
+            if (o.format() == DefaultVertexFormat.NEW_ENTITY) return bs.getBuffer(silhouetteTypes.apply(o));
+            if (o.format() == DefaultVertexFormat.POSITION_TEX) return glintBuffer;
+            return bs.getBuffer(o);
+        };
+
+        BakedModel model = mc.getItemRenderer().getModel(itemStack, mc.level, mc.player, 0);
+        boolean flat = !model.usesBlockLight();
+
+        guiGraphics.flush();
+        RenderSystem.setShaderColor(((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f, ((color >> 24) & 0xFF) / 255f);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(x, y, 0);
+        guiGraphics.pose().scale(scale, scale, 1);
+        guiGraphics.pose().translate(8, 8, 150);
+        guiGraphics.pose().scale(16, -16, 16);
+
+        if (flat) Lighting.setupForFlatItems();
+        mc.getItemRenderer().render(itemStack, ItemDisplayContext.GUI, false, guiGraphics.pose(), source, 15728880, OverlayTexture.NO_OVERLAY, model);
+        guiGraphics.flush();
+        if (flat) Lighting.setupFor3DItems();
+        glintBuffer.end().release();
+
+        guiGraphics.pose().popPose();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    @Mod.EventBusSubscriber(modid = Utils.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    static class ShaderEvents
+    {
+        @SubscribeEvent
+        public static void registerShaders(RegisterShadersEvent event) throws IOException
+        {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Utils.rl(Utils.MOD_ID, "item_silhouette"), DefaultVertexFormat.NEW_ENTITY), o -> silhouetteShader = o);
+        }
     }
 
 
@@ -564,7 +646,7 @@ public class ScreenUtils
     }
 
     //i totally wrote this code
-    private static int mixArgb(int c1, int c2)
+    public static int mixArgb(int c1, int c2)
     {
         int a = (((c1 >>> 24) & 0xFF) + ((c2 >>> 24) & 0xFF)) / 2;
         int r = (((c1 >> 16) & 0xFF) + ((c2 >> 16) & 0xFF)) / 2;
@@ -593,7 +675,7 @@ public class ScreenUtils
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    private static int lerpChannel(float t, int a, int b)
+    public static int lerpChannel(float t, int a, int b)
     {
         return Math.round(a + (b - a) * t);
     }

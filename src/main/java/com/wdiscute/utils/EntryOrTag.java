@@ -111,7 +111,7 @@ public sealed interface EntryOrTag<T>
         return Codec.either(codec, codec.listOf()).xmap(o -> o.map(List::of, l -> l), EntryOrTag::compact);
     }
 
-    private static <T> Either<EntryOrTag<T>, List<EntryOrTag<T>>> compact(List<EntryOrTag<T>> list)
+    static <T> Either<EntryOrTag<T>, List<EntryOrTag<T>>> compact(List<EntryOrTag<T>> list)
     {
         if (list.size() == 1) return Either.left(list.get(0));
         return Either.right(list);

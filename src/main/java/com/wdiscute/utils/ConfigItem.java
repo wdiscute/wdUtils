@@ -12,7 +12,7 @@ public class ConfigItem
 
     public final ForgeConfigSpec.ConfigValue<String> value;
 
-    ConfigItem(ForgeConfigSpec.ConfigValue<String> value)
+    public ConfigItem(ForgeConfigSpec.ConfigValue<String> value)
     {
         this.value = value;
         ALL.put(value, this);

@@ -13,9 +13,9 @@ public class InventoryManagement
     //26.1+ adaptation where Containers now implement Iterable<ItemStack>
     public static class ContainerIterator implements Iterable<ItemStack>, Iterator<ItemStack>
     {
-        private final Container container;
-        private int index;
-        private final int size;
+        public final Container container;
+        public int index;
+        public final int size;
 
         @Override
         public @NotNull Iterator<ItemStack> iterator()

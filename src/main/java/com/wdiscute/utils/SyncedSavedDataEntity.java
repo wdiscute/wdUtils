@@ -83,14 +83,14 @@ public interface SyncedSavedDataEntity
     final class Internal
     {
         //srg names in production, mojmap names in dev
-        private static final MethodHandle ADD_ADDITIONAL_SAVE_DATA = find("m_7380_", "addAdditionalSaveData");
-        private static final MethodHandle READ_ADDITIONAL_SAVE_DATA = find("m_7378_", "readAdditionalSaveData");
+        public static final MethodHandle ADD_ADDITIONAL_SAVE_DATA = find("m_7380_", "addAdditionalSaveData");
+        public static final MethodHandle READ_ADDITIONAL_SAVE_DATA = find("m_7378_", "readAdditionalSaveData");
 
-        private Internal()
+        public Internal()
         {
         }
 
-        private static MethodHandle find(String srgName, String mojmapName)
+        public static MethodHandle find(String srgName, String mojmapName)
         {
             Method method;
 
@@ -123,7 +123,7 @@ public interface SyncedSavedDataEntity
             }
         }
 
-        private static void invoke(MethodHandle handle, Object entity, CompoundTag tag)
+        public static void invoke(MethodHandle handle, Object entity, CompoundTag tag)
         {
             try
             {

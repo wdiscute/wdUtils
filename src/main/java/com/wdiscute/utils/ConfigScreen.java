@@ -36,59 +36,59 @@ import java.util.Map;
 
 public class ConfigScreen extends Screen
 {
-    static final int TEXT = 0xFFE6E8EE;
-    static final int TEXT_DIM = 0xFF8A8F9C;
-    static final int LINE = 0xFF2B2E36;
-    static final int FIELD = 0xFF24262D;
-    static final int FIELD_HOVER = 0xFF30333B;
-    static final int PANEL = 0xC00A0B0E;
-    static final int ERROR = 0xFFFF6B6B;
-    static final int[] PRESETS = {0xFFFFFFFF, 0xFF8A8F9C, 0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55, 0xFF6C8CFF, 0xFFFF55FF};
+    public static final int TEXT = 0xFFE6E8EE;
+    public static final int TEXT_DIM = 0xFF8A8F9C;
+    public static final int LINE = 0xFF2B2E36;
+    public static final int FIELD = 0xFF24262D;
+    public static final int FIELD_HOVER = 0xFF30333B;
+    public static final int PANEL = 0xC00A0B0E;
+    public static final int ERROR = 0xFFFF6B6B;
+    public static final int[] PRESETS = {0xFFFFFFFF, 0xFF8A8F9C, 0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55, 0xFF6C8CFF, 0xFFFF55FF};
 
-    final Screen parent;
-    final String modId;
-    final int accent;
-    final List<ForgeConfigSpec> specs = new ArrayList<>();
-    final List<ModConfig> remoteConfigs = new ArrayList<>();
-    final List<Group> groups = new ArrayList<>();
-    final List<Row> rows = new ArrayList<>();
-    final List<FlatButton> buttons = new ArrayList<>();
-    FlatButton saveButton;
-    FlatButton revertButton;
-    FlatButton closeButton;
-    long savedTime;
+    public final Screen parent;
+    public final String modId;
+    public final int accent;
+    public final List<ForgeConfigSpec> specs = new ArrayList<>();
+    public final List<ModConfig> remoteConfigs = new ArrayList<>();
+    public final List<Group> groups = new ArrayList<>();
+    public final List<Row> rows = new ArrayList<>();
+    public final List<FlatButton> buttons = new ArrayList<>();
+    public FlatButton saveButton;
+    public FlatButton revertButton;
+    public FlatButton closeButton;
+    public long savedTime;
 
-    EditBox search;
-    EditBox focused;
-    Row dragging;
-    Group jumped;
-    ColorRow picker;
-    boolean draggingScrollbar;
+    public EditBox search;
+    public EditBox focused;
+    public Row dragging;
+    public Group jumped;
+    public ColorRow picker;
+    public boolean draggingScrollbar;
 
-    double scroll;
-    double scrollTarget;
-    double maxScroll;
-    int thumbH;
-    double sideScroll;
-    double sideScrollTarget;
-    double sideMaxScroll;
-    int contentHeight;
-    long lastFrame;
-    float dt;
-    float sideOpen;
+    public double scroll;
+    public double scrollTarget;
+    public double maxScroll;
+    public int thumbH;
+    public double sideScroll;
+    public double sideScrollTarget;
+    public double sideMaxScroll;
+    public int contentHeight;
+    public long lastFrame;
+    public float dt;
+    public float sideOpen;
 
     //remembered while the game is open
-    static boolean sidebarHidden;
+    public static boolean sidebarHidden;
 
-    int panelX;
-    int panelY;
-    int panelW;
-    int panelH;
-    int sideW;
-    int contentX;
-    int contentY;
-    int contentW;
-    int contentH;
+    public int panelX;
+    public int panelY;
+    public int panelW;
+    public int panelH;
+    public int sideW;
+    public int contentX;
+    public int contentY;
+    public int contentW;
+    public int contentH;
 
     public ConfigScreen(Screen parent, String modId, int accent)
     {
@@ -106,7 +106,7 @@ public class ConfigScreen extends Screen
     }
 
     @Override
-    protected void init()
+    public void init()
     {
         //panel
         panelW = Math.min(width - 20, 620);
@@ -154,7 +154,7 @@ public class ConfigScreen extends Screen
         lastFrame = System.currentTimeMillis();
     }
 
-    void build()
+    public void build()
     {
         for (ModConfig.Type type : ModConfig.Type.values())
         {
@@ -181,7 +181,7 @@ public class ConfigScreen extends Screen
         }
     }
 
-    void addValues(ForgeConfigSpec spec, ModConfig config, boolean locked, UnmodifiableConfig values, List<String> path, Group group)
+    public void addValues(ForgeConfigSpec spec, ModConfig config, boolean locked, UnmodifiableConfig values, List<String> path, Group group)
     {
         //values
         for (Object o : values.valueMap().values())
@@ -212,12 +212,18 @@ public class ConfigScreen extends Screen
 
                 Group section = new Group(label(spec.getLevelTranslationKey(sectionPath), entry.getKey()), description, sectionPath.size(), group);
                 groups.add(section);
+
+                //display of the section
+                for (ConfigDisplay display : ConfigDisplay.ALL)
+                    if (display.spec == spec && display.section.equals(String.join(".", sectionPath)))
+                        section.display = display;
+
                 addValues(spec, config, locked, uc, sectionPath, section);
             }
         }
     }
 
-    Row row(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<?> cv)
+    public Row row(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<?> cv)
     {
         ForgeConfigSpec.ValueSpec vs = spec.getSpec().get(cv.getPath());
         Object current = cv.get();
@@ -240,7 +246,16 @@ public class ConfigScreen extends Screen
         return new TextRow(cv, vs);
     }
 
-    static Component label(String key, String name)
+    //value being edited, or the saved one if it isn't on the screen
+    @SuppressWarnings("unchecked")
+    public <T> T getPending(ForgeConfigSpec.ConfigValue<T> cv)
+    {
+        for (Row row : rows)
+            if (row.value.equals(cv)) return (T) row.pending;
+        return cv.get();
+    }
+
+    public static Component label(String key, String name)
     {
         if (key != null && Utils.i18nExists(key))
             return Component.translatable(key);
@@ -248,7 +263,7 @@ public class ConfigScreen extends Screen
     }
 
     //some_name -> Some name
-    static String pretty(String name)
+    public static String pretty(String name)
     {
         String s = name.replace('_', ' ').toLowerCase(Locale.ROOT);
         if (s.isEmpty()) return s;
@@ -256,31 +271,31 @@ public class ConfigScreen extends Screen
     }
 
     //rect with the corners cut
-    static void rect(GuiGraphics guiGraphics, int x, int y, int w, int h, int color)
+    public static void rect(GuiGraphics guiGraphics, int x, int y, int w, int h, int color)
     {
         ScreenUtils.fill(guiGraphics, x + 1, y, w - 2, h, color);
         ScreenUtils.fill(guiGraphics, x, y + 1, 1, h - 2, color);
         ScreenUtils.fill(guiGraphics, x + w - 1, y + 1, 1, h - 2, color);
     }
 
-    static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h)
+    public static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h)
     {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
     //tinted icon from textures/gui/config, centered on cx, cy
-    static void icon(GuiGraphics guiGraphics, String name, int w, int h, int cx, int cy, int color)
+    public static void icon(GuiGraphics guiGraphics, String name, int w, int h, int cx, int cy, int color)
     {
         ScreenUtils.setColor(color);
         new ScreenUtils.Image(Utils.rl(Utils.MOD_ID, "textures/gui/config/" + name + ".png"), w, h).render(guiGraphics, cx - w / 2, cy - h / 2);
     }
 
-    static void playClick()
+    public static void playClick()
     {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
     }
 
-    void focus(EditBox box)
+    public void focus(EditBox box)
     {
         if (focused != null)
             focused.setFocused(false);
@@ -294,13 +309,13 @@ public class ConfigScreen extends Screen
     }
 
     //while searching the sidebar only lists matching groups
-    boolean inSidebar(Group group)
+    public boolean inSidebar(Group group)
     {
         return group.visible || search.getValue().isBlank();
     }
 
     //sidebar width follows the toggle, hidden on small screens
-    void updateSidebar()
+    public void updateSidebar()
     {
         sideW = 0;
         if (canHideSidebar())
@@ -309,12 +324,12 @@ public class ConfigScreen extends Screen
         contentW = panelW - sideW;
     }
 
-    boolean canHideSidebar()
+    public boolean canHideSidebar()
     {
         return panelW >= 440;
     }
 
-    void layout()
+    public void layout()
     {
         String query = search.getValue().toLowerCase(Locale.ROOT).trim();
         int y = 4;
@@ -323,6 +338,7 @@ public class ConfigScreen extends Screen
         {
             for (Row row : group.rows)
                 row.visible = false;
+            group.displayVisible = false;
 
             //shown groups
             group.visible = !group.hidden();
@@ -339,6 +355,14 @@ public class ConfigScreen extends Screen
 
             //collapsed groups only show their header
             if (query.isEmpty() && group.collapsed) continue;
+
+            //display under the header
+            if (group.display != null)
+            {
+                group.displayVisible = true;
+                group.displayTop = y;
+                y += group.display.height + 4;
+            }
 
             for (Row row : group.rows)
             {
@@ -456,7 +480,7 @@ public class ConfigScreen extends Screen
         ScreenUtils.Tooltip.render(guiGraphics, font, mouseX, mouseY);
     }
 
-    void renderSidebar(GuiGraphics guiGraphics, int mouseX, int mouseY)
+    public void renderSidebar(GuiGraphics guiGraphics, int mouseX, int mouseY)
     {
         ScreenUtils.fill(guiGraphics, panelX + sideW - 1, contentY, 1, contentH, LINE);
 
@@ -518,7 +542,7 @@ public class ConfigScreen extends Screen
         sideScrollTarget = Mth.clamp(sideScrollTarget, 0, sideMaxScroll);
     }
 
-    void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY)
+    public void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY)
     {
         boolean mouseInContent = inside(mouseX, mouseY, contentX, contentY, contentW, contentH);
         if (picker != null && picker.overPicker(mouseX, mouseY))
@@ -548,6 +572,17 @@ public class ConfigScreen extends Screen
             group.w = w - indent;
             if (group.y + group.height() >= contentY && group.y <= contentY + contentH)
                 group.render(guiGraphics, mouseInContent && group.overHeader(mouseX, mouseY));
+
+            //display
+            if (group.displayVisible)
+            {
+                int displayY = contentY + group.displayTop - (int) scroll;
+                if (displayY + group.display.height >= contentY && displayY <= contentY + contentH)
+                {
+                    rect(guiGraphics, group.x, displayY, group.w, group.display.height, 0x60000000);
+                    group.display.render(guiGraphics, this, group.x, displayY, group.w);
+                }
+            }
 
             for (Row row : group.rows)
             {
@@ -684,12 +719,12 @@ public class ConfigScreen extends Screen
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    boolean onScrollbar(double mouseX, double mouseY)
+    public boolean onScrollbar(double mouseX, double mouseY)
     {
         return inside(mouseX, mouseY, contentX + contentW - 8, contentY, 8, contentH);
     }
 
-    void scrollToMouse(double mouseY)
+    public void scrollToMouse(double mouseY)
     {
         double t = (mouseY - contentY - thumbH / 2.0) / (contentH - thumbH);
         scrollTarget = Mth.clamp(t * maxScroll, 0, maxScroll);
@@ -801,7 +836,7 @@ public class ConfigScreen extends Screen
     }
 
     //puts every edited value back to the saved one
-    void revert()
+    public void revert()
     {
         for (Row row : rows)
             if (row.changed())
@@ -809,7 +844,7 @@ public class ConfigScreen extends Screen
     }
 
     //apply and save edited values
-    void save()
+    public void save()
     {
         //server configs on a dedicated server are sent to it
         for (ModConfig config : remoteConfigs)
@@ -830,25 +865,28 @@ public class ConfigScreen extends Screen
         savedTime = System.currentTimeMillis();
     }
 
-    class Group
+    public class Group
     {
-        final Component name;
-        final Component description;
-        final int depth;
-        final Group parent;
-        final List<Row> rows = new ArrayList<>();
-        boolean collapsed;
-        boolean locked;
-        boolean visible;
-        int top;
-        int sideY;
+        public final Component name;
+        public final Component description;
+        public final int depth;
+        public final Group parent;
+        public final List<Row> rows = new ArrayList<>();
+        public ConfigDisplay display;
+        public boolean collapsed;
+        public boolean locked;
+        public boolean visible;
+        public boolean displayVisible;
+        public int top;
+        public int displayTop;
+        public int sideY;
 
         //header position, set while rendering
-        int x;
-        int y;
-        int w;
+        public int x;
+        public int y;
+        public int w;
 
-        Group(Component name, Component description, int depth, Group parent)
+        public Group(Component name, Component description, int depth, Group parent)
         {
             this.name = name;
             this.description = description;
@@ -856,29 +894,29 @@ public class ConfigScreen extends Screen
             this.parent = parent;
         }
 
-        boolean hidden()
+        public boolean hidden()
         {
             return parent != null && (parent.collapsed || parent.hidden());
         }
 
-        void expand()
+        public void expand()
         {
             collapsed = false;
             if (parent != null)
                 parent.expand();
         }
 
-        boolean matches(String query)
+        public boolean matches(String query)
         {
             return rows.stream().anyMatch(o -> o.matches(query));
         }
 
-        int indent()
+        public int indent()
         {
             return Math.max(0, depth - 1) * 10;
         }
 
-        int height()
+        public int height()
         {
             int h = 22;
             if (depth == 0)
@@ -888,12 +926,12 @@ public class ConfigScreen extends Screen
             return h;
         }
 
-        boolean overHeader(double mouseX, double mouseY)
+        public boolean overHeader(double mouseX, double mouseY)
         {
             return inside(mouseX, mouseY, x, y, w, height() - 4);
         }
 
-        void render(GuiGraphics guiGraphics, boolean hovered)
+        public void render(GuiGraphics guiGraphics, boolean hovered)
         {
             //config type header
             if (depth == 0)
@@ -928,29 +966,29 @@ public class ConfigScreen extends Screen
         }
     }
 
-    abstract class Row
+    public abstract class Row
     {
-        final ForgeConfigSpec.ConfigValue<Object> value;
-        final ForgeConfigSpec.ValueSpec vs;
-        final Component label;
-        final String searchText;
-        final List<Component> tooltip = new ArrayList<>();
-        Object pending;
-        ModConfig config;
-        boolean locked;
-        boolean visible;
-        float hover;
-        int top;
+        public final ForgeConfigSpec.ConfigValue<Object> value;
+        public final ForgeConfigSpec.ValueSpec vs;
+        public final Component label;
+        public final String searchText;
+        public final List<Component> tooltip = new ArrayList<>();
+        public Object pending;
+        public ModConfig config;
+        public boolean locked;
+        public boolean visible;
+        public float hover;
+        public int top;
 
         //screen position, set while rendering
-        int x;
-        int y;
-        int w;
-        int wx;
-        int ww;
+        public int x;
+        public int y;
+        public int w;
+        public int wx;
+        public int ww;
 
         @SuppressWarnings("unchecked")
-        Row(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
+        public Row(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
         {
             value = (ForgeConfigSpec.ConfigValue<Object>) cv;
             this.vs = vs;
@@ -971,47 +1009,47 @@ public class ConfigScreen extends Screen
                 tooltip.add(Component.translatable("wdutils.config.restart").withStyle(ChatFormatting.GOLD));
         }
 
-        boolean changed()
+        public boolean changed()
         {
             return !pending.equals(value.get());
         }
 
-        boolean isDefault()
+        public boolean isDefault()
         {
             return pending.equals(value.getDefault());
         }
 
-        boolean matches(String query)
+        public boolean matches(String query)
         {
             return searchText.contains(query);
         }
 
-        void set(Object o)
+        public void set(Object o)
         {
             pending = o;
         }
 
-        void unfocused()
+        public void unfocused()
         {
         }
 
-        boolean click(double mouseX, double mouseY, int button)
-        {
-            return false;
-        }
-
-        void drag(double mouseX)
-        {
-        }
-
-        boolean keyPressed(int keyCode)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             return false;
         }
 
-        abstract void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY);
+        public void drag(double mouseX)
+        {
+        }
 
-        void render(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered)
+        public boolean keyPressed(int keyCode)
+        {
+            return false;
+        }
+
+        public abstract void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY);
+
+        public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered)
         {
             //locked rows follow the synced value
             if (locked && changed())
@@ -1053,7 +1091,7 @@ public class ConfigScreen extends Screen
         }
 
         //text box with a flat background
-        void field(GuiGraphics guiGraphics, EditBox box, boolean invalid, int fx, int fw, int mouseX, int mouseY)
+        public void field(GuiGraphics guiGraphics, EditBox box, boolean invalid, int fx, int fw, int mouseX, int mouseY)
         {
             int color = FIELD;
             if (box == focused || inside(mouseX, mouseY, fx, y + 3, fw, 16))
@@ -1089,11 +1127,11 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class ToggleRow extends Row
+    public class ToggleRow extends Row
     {
-        float knob;
+        public float knob;
 
-        ToggleRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
+        public ToggleRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
         {
             super(cv, vs);
             if (Boolean.TRUE.equals(pending))
@@ -1101,7 +1139,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             boolean on = Boolean.TRUE.equals(pending);
             knob = Mth.lerp(Math.min(1, dt * 16), knob, on ? 1 : 0);
@@ -1119,7 +1157,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        boolean click(double mouseX, double mouseY, int button)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             set(!Boolean.TRUE.equals(pending));
             playClick();
@@ -1127,11 +1165,11 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class EnumRow extends Row
+    public class EnumRow extends Row
     {
-        final List<Enum<?>> allowed;
+        public final List<Enum<?>> allowed;
 
-        EnumRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
+        public EnumRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
         {
             super(cv, vs);
             Enum<?>[] constants = ((Enum<?>) pending).getDeclaringClass().getEnumConstants();
@@ -1139,7 +1177,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             boolean hovered = inside(mouseX, mouseY, wx, y + 3, ww, 16);
             boolean left = mouseX < wx + ww / 2;
@@ -1156,7 +1194,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        boolean click(double mouseX, double mouseY, int button)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             if (!inside(mouseX, mouseY, wx, y + 3, ww, 16)) return false;
 
@@ -1169,12 +1207,12 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class TextRow extends Row
+    public class TextRow extends Row
     {
-        final EditBox box;
-        boolean invalid;
+        public final EditBox box;
+        public boolean invalid;
 
-        TextRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
+        public TextRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
         {
             super(cv, vs);
             box = new EditBox(font, 0, 0, 0, 10, label);
@@ -1184,7 +1222,7 @@ public class ConfigScreen extends Screen
             box.setResponder(this::typed);
         }
 
-        void typed(String text)
+        public void typed(String text)
         {
             Object parsed = parse(text);
             invalid = parsed == null || !vs.test(parsed);
@@ -1192,14 +1230,14 @@ public class ConfigScreen extends Screen
                 pending = parsed;
         }
 
-        String format(Object o)
+        public String format(Object o)
         {
             if (o instanceof List<?> list)
                 return String.join(", ", list.stream().map(String::valueOf).toList());
             return String.valueOf(o);
         }
 
-        Object parse(String text)
+        public Object parse(String text)
         {
             Object def = value.getDefault();
 
@@ -1224,7 +1262,7 @@ public class ConfigScreen extends Screen
             return parseSingle(text, def);
         }
 
-        Object parseSingle(String text, Object type)
+        public Object parseSingle(String text, Object type)
         {
             try
             {
@@ -1240,26 +1278,26 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void set(Object o)
+        public void set(Object o)
         {
             box.setValue(format(o));
         }
 
         @Override
-        void unfocused()
+        public void unfocused()
         {
             if (invalid && box != focused)
                 box.setValue(format(pending));
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             field(guiGraphics, box, invalid, wx, ww, mouseX, mouseY);
         }
 
         @Override
-        boolean click(double mouseX, double mouseY, int button)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             if (!inside(mouseX, mouseY, box.getX() - 5, y + 3, box.getWidth() + 10, 16)) return false;
 
@@ -1269,16 +1307,16 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class SliderRow extends TextRow
+    public class SliderRow extends TextRow
     {
-        final double min;
-        final double max;
-        final double step;
-        float shown;
-        int trackX;
-        int trackW;
+        public final double min;
+        public final double max;
+        public final double step;
+        public float shown;
+        public int trackX;
+        public int trackW;
 
-        SliderRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs, double min, double max)
+        public SliderRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs, double min, double max)
         {
             super(cv, vs);
             this.min = min;
@@ -1295,14 +1333,14 @@ public class ConfigScreen extends Screen
             shown = progress();
         }
 
-        float progress()
+        public float progress()
         {
             if (max <= min) return 0;
             return (float) Mth.clamp((((Number) pending).doubleValue() - min) / (max - min), 0, 1);
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             trackX = wx + 4;
             trackW = ww - 60;
@@ -1321,7 +1359,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        boolean click(double mouseX, double mouseY, int button)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             if (inside(mouseX, mouseY, trackX - 4, y + 3, trackW + 8, 16))
             {
@@ -1333,7 +1371,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void drag(double mouseX)
+        public void drag(double mouseX)
         {
             double t = Mth.clamp((mouseX - trackX) / trackW, 0, 1);
             double v = Mth.clamp(Math.round((min + t * (max - min)) / step) * step, min, max);
@@ -1346,29 +1384,29 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class ColorRow extends TextRow
+    public class ColorRow extends TextRow
     {
-        final boolean alpha;
-        float hue;
-        float saturation;
-        float brightness;
-        int opacity;
-        boolean draggingSquare;
-        boolean draggingHue;
-        boolean draggingAlpha;
+        public final boolean alpha;
+        public float hue;
+        public float saturation;
+        public float brightness;
+        public int opacity;
+        public boolean draggingSquare;
+        public boolean draggingHue;
+        public boolean draggingAlpha;
 
         //picker position, set while rendering
-        int px;
-        int py;
+        public int px;
+        public int py;
 
-        ColorRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs, boolean alpha)
+        public ColorRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs, boolean alpha)
         {
             super(cv, vs);
             this.alpha = alpha;
             fromColor(ConfigColor.parse((String) pending));
         }
 
-        void fromColor(int argb)
+        public void fromColor(int argb)
         {
             float[] hsb = Color.RGBtoHSB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, null);
             hue = hsb[0];
@@ -1377,19 +1415,19 @@ public class ConfigScreen extends Screen
             opacity = (argb >>> 24) & 0xFF;
         }
 
-        int color()
+        public int color()
         {
             return (opacity << 24) | (Mth.hsvToRgb(hue, saturation, brightness) & 0xFFFFFF);
         }
 
         //writes the picked color into the text box
-        void apply()
+        public void apply()
         {
             box.setValue(ConfigColor.toHex(color(), alpha));
         }
 
         @Override
-        void typed(String text)
+        public void typed(String text)
         {
             super.typed(text);
 
@@ -1399,14 +1437,14 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void set(Object o)
+        public void set(Object o)
         {
             super.set(o);
             fromColor(ConfigColor.parse((String) pending));
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             //swatch
             boolean hovered = picker == this || inside(mouseX, mouseY, wx, y + 3, 16, 16);
@@ -1418,7 +1456,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        boolean click(double mouseX, double mouseY, int button)
+        public boolean click(double mouseX, double mouseY, int button)
         {
             if (inside(mouseX, mouseY, wx, y + 3, 16, 16))
             {
@@ -1429,7 +1467,7 @@ public class ConfigScreen extends Screen
             return super.click(mouseX, mouseY, button);
         }
 
-        void swatch(GuiGraphics guiGraphics, int x, int y, int size, int argb)
+        public void swatch(GuiGraphics guiGraphics, int x, int y, int size, int argb)
         {
             //checkerboard behind see-through colors
             if (alpha)
@@ -1437,26 +1475,26 @@ public class ConfigScreen extends Screen
             ScreenUtils.fill(guiGraphics, x, y, size, size, argb);
         }
 
-        void checker(GuiGraphics guiGraphics, int x, int y, int w, int h)
+        public void checker(GuiGraphics guiGraphics, int x, int y, int w, int h)
         {
             for (int cx = 0; cx < w; cx += 4)
                 for (int cy = 0; cy < h; cy += 4)
                     ScreenUtils.fill(guiGraphics, x + cx, y + cy, Math.min(4, w - cx), Math.min(4, h - cy), (cx + cy) % 8 == 0 ? 0xFFC0C0C0 : 0xFF808080);
         }
 
-        int pickerW()
+        public int pickerW()
         {
             if (alpha)
                 return 6 + 96 + 6 + 10 + 6 + 10 + 6;
             return 6 + 96 + 6 + 10 + 6;
         }
 
-        boolean overPicker(double mouseX, double mouseY)
+        public boolean overPicker(double mouseX, double mouseY)
         {
             return inside(mouseX, mouseY, px, py, pickerW(), 126);
         }
 
-        void renderPicker(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderPicker(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             //below the swatch, above it when there is no room
             px = Mth.clamp(wx, contentX + 4, contentX + contentW - pickerW() - 4);
@@ -1508,7 +1546,7 @@ public class ConfigScreen extends Screen
             }
         }
 
-        boolean clickPicker(double mouseX, double mouseY)
+        public boolean clickPicker(double mouseX, double mouseY)
         {
             if (!overPicker(mouseX, mouseY)) return false;
 
@@ -1536,7 +1574,7 @@ public class ConfigScreen extends Screen
             return true;
         }
 
-        boolean dragPicker(double mouseX, double mouseY)
+        public boolean dragPicker(double mouseX, double mouseY)
         {
             int sx = px + 6;
             int sy = py + 6;
@@ -1558,7 +1596,7 @@ public class ConfigScreen extends Screen
             return true;
         }
 
-        void releasePicker()
+        public void releasePicker()
         {
             draggingSquare = false;
             draggingHue = false;
@@ -1566,19 +1604,19 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class ItemRow extends TextRow
+    public class ItemRow extends TextRow
     {
-        ItemStack stack = ItemStack.EMPTY;
-        String suggestion;
+        public ItemStack stack = ItemStack.EMPTY;
+        public String suggestion;
 
-        ItemRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
+        public ItemRow(ForgeConfigSpec.ConfigValue<?> cv, ForgeConfigSpec.ValueSpec vs)
         {
             super(cv, vs);
             typed(box.getValue());
         }
 
         @Override
-        Object parse(String text)
+        public Object parse(String text)
         {
             ResourceLocation rl = ResourceLocation.tryParse(text.trim());
             if (rl == null) return null;
@@ -1587,7 +1625,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void typed(String text)
+        public void typed(String text)
         {
             super.typed(text);
             stack = new MaybeStack(new ResourceLocation((String) pending)).toStack();
@@ -1610,7 +1648,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void unfocused()
+        public void unfocused()
         {
             super.unfocused();
             if (box != focused)
@@ -1619,7 +1657,7 @@ public class ConfigScreen extends Screen
 
         //tab fills in the suggestion
         @Override
-        boolean keyPressed(int keyCode)
+        public boolean keyPressed(int keyCode)
         {
             if (box != focused) return false;
             if (keyCode != 258) return false;
@@ -1631,7 +1669,7 @@ public class ConfigScreen extends Screen
         }
 
         @Override
-        void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             //item icon
             rect(guiGraphics, wx, y + 3, 16, 16, FIELD);
@@ -1642,17 +1680,17 @@ public class ConfigScreen extends Screen
         }
     }
 
-    class FlatButton
+    public class FlatButton
     {
-        Component text;
-        final boolean primary;
-        int x;
-        final int y;
-        int w;
-        final Runnable action;
-        boolean visible = true;
+        public Component text;
+        public final boolean primary;
+        public int x;
+        public final int y;
+        public int w;
+        public final Runnable action;
+        public boolean visible = true;
 
-        FlatButton(Component text, boolean primary, int x, int y, int w, Runnable action)
+        public FlatButton(Component text, boolean primary, int x, int y, int w, Runnable action)
         {
             this.text = text;
             this.primary = primary;
@@ -1662,7 +1700,7 @@ public class ConfigScreen extends Screen
             this.action = action;
         }
 
-        void render(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        public void render(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             if (!visible) return;
             boolean hovered = inside(mouseX, mouseY, x, y, w, 18);
@@ -1677,7 +1715,7 @@ public class ConfigScreen extends Screen
             ScreenUtils.centeredText(guiGraphics, font, text, x + w / 2, y + 5, primary ? 0xFFFFFFFF : TEXT, false);
         }
 
-        boolean click(double mouseX, double mouseY)
+        public boolean click(double mouseX, double mouseY)
         {
             if (!visible) return false;
             if (!inside(mouseX, mouseY, x, y, w, 18)) return false;

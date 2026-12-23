@@ -11,7 +11,7 @@ import java.util.Map;
 
 public class Counter<T>
 {
-    private final Map<T, Integer> map;
+    public final Map<T, Integer> map;
 
     public Counter()
     {
