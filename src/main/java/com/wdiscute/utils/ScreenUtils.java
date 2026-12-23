@@ -312,6 +312,12 @@ public class ScreenUtils
     //item drawn all black
     public static void itemSilhouette(GuiGraphicsExtractor guiGraphics, ItemStack itemStack, int x, int y, float scale)
     {
+        itemSilhouette(guiGraphics, itemStack, x, y, scale, 0xff000000);
+    }
+
+    //item drawn as a flat argb color
+    public static void itemSilhouette(GuiGraphicsExtractor guiGraphics, ItemStack itemStack, int x, int y, float scale, int color)
+    {
         if (itemStack.isEmpty()) return;
 
         TrackingItemStackRenderState renderState = new TrackingItemStackRenderState();
@@ -323,7 +329,7 @@ public class ScreenUtils
 
         guiGraphics.submitPictureInPictureRenderState(new ItemSilhouettePictureInPictureRenderer.RenderState(
                 renderState, pose, 0, 0, 16, 16, 16, scissor,
-                PictureInPictureRenderState.getBounds(0, 0, 16, 16, pose, scissor)));
+                PictureInPictureRenderState.getBounds(0, 0, 16, 16, pose, scissor), color));
     }
 
 
