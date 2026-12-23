@@ -4,6 +4,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 @EventBusSubscriber(modid = Utils.MOD_ID, value = Dist.CLIENT)
 public class UtilsInternalClientEvents
@@ -13,6 +14,12 @@ public class UtilsInternalClientEvents
     {
         event.register(ItemStackPictureInPictureRenderer.RenderState.class, ItemStackPictureInPictureRenderer::new);
         event.register(ItemSilhouettePictureInPictureRenderer.RenderState.class, ItemSilhouettePictureInPictureRenderer::new);
+    }
+
+    @SubscribeEvent
+    private static void onRegisterRenderPipelines(RegisterRenderPipelinesEvent event)
+    {
+        event.registerPipeline(ItemSilhouettePictureInPictureRenderer.PIPELINE);
     }
 
 }
