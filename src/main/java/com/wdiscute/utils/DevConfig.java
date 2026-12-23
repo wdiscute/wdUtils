@@ -13,7 +13,7 @@ public class DevConfig
         OFF
     }
 
-    private static final ModConfigSpec.Builder BUILDER_CLIENT = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.Builder BUILDER_CLIENT = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.BooleanValue SHOW_TOOLTIPS = BUILDER_CLIENT
             .comment("Shows extra tooltips on items")
@@ -78,10 +78,10 @@ public class DevConfig
     public static final ModConfigSpec.IntValue OPTION_9 = BUILDER_CLIENT.defineInRange("option_9", 3, 0, 10);
     public static final ModConfigSpec.IntValue OPTION_10 = BUILDER_CLIENT.defineInRange("option_10", 7, 0, 10);
 
-    static final ModConfigSpec SPEC_CLIENT = BUILDER_CLIENT.pop().build();
+    public static final ModConfigSpec SPEC_CLIENT = BUILDER_CLIENT.pop().build();
 
 
-    private static final ModConfigSpec.Builder BUILDER_COMMON = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.Builder BUILDER_COMMON = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.IntValue TICK_DELAY = BUILDER_COMMON
             .comment("Ticks between updates")
@@ -109,10 +109,10 @@ public class DevConfig
             .comment("A long with a huge range")
             .defineInRange("max_count", 64L, 0L, Long.MAX_VALUE);
 
-    static final ModConfigSpec SPEC_COMMON = BUILDER_COMMON.pop().build();
+    public static final ModConfigSpec SPEC_COMMON = BUILDER_COMMON.pop().build();
 
 
-    private static final ModConfigSpec.Builder BUILDER_SERVER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.Builder BUILDER_SERVER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.DoubleValue DIFFICULTY_MULTIPLIER = BUILDER_SERVER
             .comment("Multiplies every difficulty value")
@@ -132,5 +132,5 @@ public class DevConfig
             .comment("Cut taken from every sale")
             .defineInRange("tax_rate", 0.1, 0, 1);
 
-    static final ModConfigSpec SPEC_SERVER = BUILDER_SERVER.pop().build();
+    public static final ModConfigSpec SPEC_SERVER = BUILDER_SERVER.pop().build();
 }

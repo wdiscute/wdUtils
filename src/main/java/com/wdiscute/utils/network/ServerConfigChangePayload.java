@@ -74,7 +74,7 @@ public record ServerConfigChangePayload(String fileName, List<Change> changes) i
     }
 
     @SuppressWarnings("unchecked")
-    static void set(ModConfigSpec.ConfigValue<?> cv, Object o)
+    public static void set(ModConfigSpec.ConfigValue<?> cv, Object o)
     {
         ((ModConfigSpec.ConfigValue<Object>) cv).set(o);
     }
@@ -94,7 +94,7 @@ public record ServerConfigChangePayload(String fileName, List<Change> changes) i
     }
 
     //text back to a value of the same type as the default
-    static Object parse(List<String> values, Object def)
+    public static Object parse(List<String> values, Object def)
     {
         if (def instanceof List<?> defList)
         {
@@ -116,7 +116,7 @@ public record ServerConfigChangePayload(String fileName, List<Change> changes) i
         return parseSingle(values.get(0), def);
     }
 
-    static Object parseSingle(String text, Object type)
+    public static Object parseSingle(String text, Object type)
     {
         if (type instanceof Boolean)
             return Boolean.parseBoolean(text);

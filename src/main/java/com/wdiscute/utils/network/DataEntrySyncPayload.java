@@ -39,7 +39,7 @@ public record DataEntrySyncPayload(List<Map.Entry<DataEntry<?>, Object>> entries
         });
     }
 
-    private static void encode(
+    public static void encode(
             RegistryFriendlyByteBuf buf,
             DataEntrySyncPayload payload
     )
@@ -56,7 +56,7 @@ public record DataEntrySyncPayload(List<Map.Entry<DataEntry<?>, Object>> entries
         }
     }
 
-    private static DataEntrySyncPayload decode(
+    public static DataEntrySyncPayload decode(
             RegistryFriendlyByteBuf buf
     )
     {
@@ -85,7 +85,7 @@ public record DataEntrySyncPayload(List<Map.Entry<DataEntry<?>, Object>> entries
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> void writeValue(
+    public static <T> void writeValue(
             RegistryFriendlyByteBuf buf,
             DataEntry<T> entry,
             Object value
@@ -106,7 +106,7 @@ public record DataEntrySyncPayload(List<Map.Entry<DataEntry<?>, Object>> entries
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T readValue(
+    public static <T> T readValue(
             RegistryFriendlyByteBuf buf,
             DataEntry<T> entry
     )

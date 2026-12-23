@@ -41,7 +41,7 @@ public record MultiDataEntrySyncPayload(List<Map.Entry<DataEntry.MultiEntry<?>, 
         });
     }
 
-    private static void encode(RegistryFriendlyByteBuf buf, MultiDataEntrySyncPayload payload)
+    public static void encode(RegistryFriendlyByteBuf buf, MultiDataEntrySyncPayload payload)
     {
         buf.writeVarInt(payload.entries.size());
 
@@ -55,7 +55,7 @@ public record MultiDataEntrySyncPayload(List<Map.Entry<DataEntry.MultiEntry<?>, 
         }
     }
 
-    private static MultiDataEntrySyncPayload decode(RegistryFriendlyByteBuf buf)
+    public static MultiDataEntrySyncPayload decode(RegistryFriendlyByteBuf buf)
     {
         int size = buf.readVarInt();
 
@@ -79,7 +79,7 @@ public record MultiDataEntrySyncPayload(List<Map.Entry<DataEntry.MultiEntry<?>, 
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> void writeList(RegistryFriendlyByteBuf buf, DataEntry.MultiEntry<T> entry, List<?> values)
+    public static <T> void writeList(RegistryFriendlyByteBuf buf, DataEntry.MultiEntry<T> entry, List<?> values)
     {
         StreamCodec<RegistryFriendlyByteBuf, T> codec = (StreamCodec<RegistryFriendlyByteBuf, T>) DataEntry.MultiEntry.STREAM_CODECS.get(entry);
 
@@ -92,7 +92,7 @@ public record MultiDataEntrySyncPayload(List<Map.Entry<DataEntry.MultiEntry<?>, 
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> List<T> readList(RegistryFriendlyByteBuf buf, DataEntry.MultiEntry<T> entry)
+    public static <T> List<T> readList(RegistryFriendlyByteBuf buf, DataEntry.MultiEntry<T> entry)
     {
         StreamCodec<RegistryFriendlyByteBuf, T> codec =
                 (StreamCodec<RegistryFriendlyByteBuf, T>)

@@ -24,7 +24,7 @@ import java.util.*;
 
 public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
 {
-    private static final Gson GSON = new Gson();
+    public static final Gson GSON = new Gson();
     public static final Map<DataEntry<?>, Object> MAP = new HashMap<>();
     public static final Map<ResourceLocation, DataEntry<?>> SYNC_ENTRIES_BY_ID = new HashMap<>();
     public static final Map<DataEntry<?>, StreamCodec<RegistryFriendlyByteBuf, ?>> STREAM_CODECS = new HashMap<>();
@@ -52,7 +52,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
     public static class DataEntryReloadListener extends SimplePreparableReloadListener<Map<DataEntry<?>, Object>>
     {
         @Override
-        protected Map<DataEntry<?>, Object> prepare(ResourceManager resourceManager, ProfilerFiller profiler)
+        public Map<DataEntry<?>, Object> prepare(ResourceManager resourceManager, ProfilerFiller profiler)
         {
             Map<DataEntry<?>, Object> values = new HashMap<>(DataEntry.MAP);
 
@@ -82,7 +82,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
         }
 
         @Override
-        protected void apply(Map<DataEntry<?>, Object> values, ResourceManager resourceManager, ProfilerFiller profiler)
+        public void apply(Map<DataEntry<?>, Object> values, ResourceManager resourceManager, ProfilerFiller profiler)
         {
             DataEntry.MAP.clear();
             DataEntry.MAP.putAll(values);
@@ -91,7 +91,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
 
     public record MultiEntry<T>(ResourceLocation path, Codec<ListOperation<T>> codec)
     {
-        private static final Gson GSON = new Gson();
+        public static final Gson GSON = new Gson();
         public static final Map<MultiEntry<?>, List<?>> MAP = new HashMap<>();
         public static final Map<ResourceLocation, MultiEntry<?>> SYNC_ENTRIES_BY_ID = new HashMap<>();
         public static final Map<MultiEntry<?>, StreamCodec<RegistryFriendlyByteBuf, ?>> STREAM_CODECS = new HashMap<>();
@@ -133,7 +133,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
         {
             @SuppressWarnings("unchecked")
             @Override
-            protected Map<MultiEntry<?>, List<?>> prepare(ResourceManager resourceManager, ProfilerFiller profiler)
+            public Map<MultiEntry<?>, List<?>> prepare(ResourceManager resourceManager, ProfilerFiller profiler)
             {
                 Map<MultiEntry<?>, List<?>> values = new HashMap<>();
 
@@ -210,7 +210,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
             }
 
             @Override
-            protected void apply(Map<MultiEntry<?>, List<?>> values, ResourceManager resourceManager, ProfilerFiller profiler)
+            public void apply(Map<MultiEntry<?>, List<?>> values, ResourceManager resourceManager, ProfilerFiller profiler)
             {
                 MultiEntry.MAP.putAll(values);
             }
