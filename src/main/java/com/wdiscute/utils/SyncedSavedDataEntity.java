@@ -88,14 +88,14 @@ public interface SyncedSavedDataEntity
 
     final class Internal
     {
-        private static final MethodHandle ADD_ADDITIONAL_SAVE_DATA = find("addAdditionalSaveData", ValueOutput.class);
-        private static final MethodHandle READ_ADDITIONAL_SAVE_DATA = find("readAdditionalSaveData", ValueInput.class);
+        public static final MethodHandle ADD_ADDITIONAL_SAVE_DATA = find("addAdditionalSaveData", ValueOutput.class);
+        public static final MethodHandle READ_ADDITIONAL_SAVE_DATA = find("readAdditionalSaveData", ValueInput.class);
 
-        private Internal()
+        public Internal()
         {
         }
 
-        private static MethodHandle find(String name, Class<?> param)
+        public static MethodHandle find(String name, Class<?> param)
         {
             try
             {
@@ -110,7 +110,7 @@ public interface SyncedSavedDataEntity
             }
         }
 
-        private static void invoke(MethodHandle handle, Object entity, Object arg)
+        public static void invoke(MethodHandle handle, Object entity, Object arg)
         {
             try
             {

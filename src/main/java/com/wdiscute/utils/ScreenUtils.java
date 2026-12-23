@@ -42,8 +42,8 @@ public class ScreenUtils
 
     public static class Tooltip
     {
-        private static List<Component> tooltip = null;
-        private static ItemStack stack = null;
+        public static List<Component> tooltip = null;
+        public static ItemStack stack = null;
 
         public static void set(ItemStack stack)
         {
@@ -124,7 +124,7 @@ public class ScreenUtils
     // `---'  `---'  `--'  `---'  `--'
     //
 
-    private static int color = -1;
+    public static int color = -1;
 
     // 0-255
     public static void setAlpha(int alpha)
@@ -507,7 +507,7 @@ public class ScreenUtils
     }
 
     //i totally wrote this code
-    private static int mixArgb(int c1, int c2)
+    public static int mixArgb(int c1, int c2)
     {
         int a = (((c1 >>> 24) & 0xFF) + ((c2 >>> 24) & 0xFF)) / 2;
         int r = (((c1 >> 16) & 0xFF) + ((c2 >> 16) & 0xFF)) / 2;
@@ -528,7 +528,7 @@ public class ScreenUtils
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    private static int lerpChannel(float t, int a, int b)
+    public static int lerpChannel(float t, int a, int b)
     {
         return Math.round(a + (b - a) * t);
     }

@@ -141,7 +141,7 @@ public class Utils
     }
 
     //returns a smoothed value from min to max, cycling once every `time` seconds
-    private static final double TAU = Math.PI * 2.0;
+    public static final double TAU = Math.PI * 2.0;
 
     public static float smooth(float min, float max, float time)
     {
@@ -371,7 +371,7 @@ public class Utils
     }
 
     @EventBusSubscriber(modid = Utils.MOD_ID)
-    static class Events
+    public static class Events
     {
         @SubscribeEvent
         public static void registerReloadListeners(AddServerReloadListenersEvent event)
