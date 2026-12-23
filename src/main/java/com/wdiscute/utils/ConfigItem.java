@@ -12,7 +12,7 @@ public class ConfigItem
 
     public final ModConfigSpec.ConfigValue<String> value;
 
-    ConfigItem(ModConfigSpec.ConfigValue<String> value)
+    public ConfigItem(ModConfigSpec.ConfigValue<String> value)
     {
         this.value = value;
         ALL.put(value, this);

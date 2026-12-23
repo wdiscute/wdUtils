@@ -17,16 +17,16 @@ import net.minecraft.util.LightCoordsUtil;
 //thank you XFactHD on Neoforge's Discord
 public final class ItemStackPictureInPictureRenderer extends PictureInPictureRenderer<ItemStackPictureInPictureRenderer.RenderState>
 {
-    private Object lastModelIdentity = null;
-    private float lastRotY = 0;
-    private float lastRotX = 0;
-    private float lastRotZ = 0;
-    private float lastScale = 0;
-    private float lastX1 = 0;
-    private float lastY1 = 0;
+    public Object lastModelIdentity = null;
+    public float lastRotY = 0;
+    public float lastRotX = 0;
+    public float lastRotZ = 0;
+    public float lastScale = 0;
+    public float lastX1 = 0;
+    public float lastY1 = 0;
 
     @Override
-    protected void renderToTexture(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector)
+    public void renderToTexture(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector)
     {
         TrackingItemStackRenderState renderState = state.renderState;
 
@@ -51,13 +51,13 @@ public final class ItemStackPictureInPictureRenderer extends PictureInPictureRen
     }
 
     @Override
-    protected float getTranslateY(int height, int guiScale)
+    public float getTranslateY(int height, int guiScale)
     {
         return height / 2F;
     }
 
     @Override
-    protected boolean textureIsReadyToBlit(RenderState state)
+    public boolean textureIsReadyToBlit(RenderState state)
     {
         if (state.rotY != lastRotY
             || state.rotZ != lastRotZ
@@ -73,7 +73,7 @@ public final class ItemStackPictureInPictureRenderer extends PictureInPictureRen
     }
 
     @Override
-    protected String getTextureLabel()
+    public String getTextureLabel()
     {
         return "ItemStack PIP Renderer";
     }
