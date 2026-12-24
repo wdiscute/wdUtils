@@ -183,6 +183,14 @@ public class ConfigScreen extends Screen
                 addValues(spec, config, locked, spec.getValues(), new ArrayList<>(), group);
             }
         }
+
+        //remove empty groups, nested ones first
+        for (int i = groups.size() - 1; i >= 0; i--)
+        {
+            Group group = groups.get(i);
+            if (group.rows.isEmpty() && group.display == null && groups.stream().noneMatch(o -> o.parent == group))
+                groups.remove(i);
+        }
     }
 
     public void addValues(ModConfigSpec spec, ModConfig config, boolean locked, UnmodifiableConfig values, List<String> path, Group group)
@@ -192,6 +200,8 @@ public class ConfigScreen extends Screen
         {
             if (o instanceof ModConfigSpec.ConfigValue<?> cv)
             {
+                if (ConfigOptOut.HIDDEN.contains(cv)) continue;
+
                 Row row = row(spec, cv);
                 row.config = config;
                 row.locked = locked;
@@ -240,7 +250,7 @@ public class ConfigScreen extends Screen
             return new ToggleRow(cv, vs);
         if (current instanceof Enum<?>)
             return new EnumRow(cv, vs);
-        if (current instanceof Number && vs.getRange() != null)
+        if (current instanceof Number && vs.getRange() != null && !ConfigOptOut.NO_SLIDER.contains(cv))
         {
             double min = ((Number) vs.getRange().getMin()).doubleValue();
             double max = ((Number) vs.getRange().getMax()).doubleValue();
@@ -1005,7 +1015,8 @@ public class ConfigScreen extends Screen
             if (vs.getComment() != null)
                 for (String line : vs.getComment().split("\n"))
                     tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("wdutils.config.default", String.valueOf(value.getDefault())).withStyle(ChatFormatting.DARK_GRAY));
+            if (!ConfigOptOut.NO_DEFAULT_TOOLTIP.contains(cv))
+                tooltip.add(Component.translatable("wdutils.config.default", String.valueOf(value.getDefault())).withStyle(ChatFormatting.DARK_GRAY));
             if (vs.restartType() == ModConfigSpec.RestartType.WORLD)
                 tooltip.add(Component.translatable("wdutils.config.restart").withStyle(ChatFormatting.GOLD));
             if (vs.restartType() == ModConfigSpec.RestartType.GAME)
