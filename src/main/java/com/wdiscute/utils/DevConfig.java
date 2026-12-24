@@ -31,6 +31,18 @@ public class DevConfig
             .comment("A number with a big range, edited in a text box")
             .defineInRange("big_number", 2500, 0, 1000000);
 
+    public static final ModConfigSpec.IntValue NO_SLIDER = ConfigOptOut.slider(BUILDER_CLIENT
+            .comment("A number with a small range, edited in a text box")
+            .defineInRange("no_slider", 5, 0, 10));
+
+    public static final ModConfigSpec.IntValue NO_DEFAULT_TOOLTIP = ConfigOptOut.defaultTooltip(BUILDER_CLIENT
+            .comment("Doesn't show the default value here")
+            .defineInRange("no_default_tooltip", 5, 0, 10));
+
+    public static final ModConfigSpec.BooleanValue HIDDEN = ConfigOptOut.screen(BUILDER_CLIENT
+            .comment("Only shows in the config file")
+            .define("hidden", true));
+
     public static final ModConfigSpec.ConfigValue<String> NAME = BUILDER_CLIENT
             .comment("Any text")
             .define("name", "wd");
