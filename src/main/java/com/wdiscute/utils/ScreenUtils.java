@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wdiscute.utils.compat.EmiCompat;
 import com.wdiscute.utils.compat.JeiCompat;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,7 +23,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
@@ -45,6 +50,14 @@ public class ScreenUtils
         public static List<Component> tooltip = null;
         public static ItemStack stack = null;
 
+        //lines shown at once, 0 shows all of them
+        public static int maxLines = 0;
+
+        static int scroll = 0;
+        static int maxScroll = 0;
+        static List<Component> lastScrollable = List.of();
+        static long lastScrollableMS = 0;
+
         public static void set(ItemStack stack)
         {
             Tooltip.stack = stack;
@@ -53,11 +66,20 @@ public class ScreenUtils
         public static void set(List<Component> list)
         {
             tooltip = new ArrayList<>(list);
+            maxLines = 0;
+        }
+
+        //mouse wheel scrolls the lines that don't fit
+        public static void setScrollable(List<Component> list, int maxLines)
+        {
+            tooltip = new ArrayList<>(list);
+            Tooltip.maxLines = maxLines;
         }
 
         public static void set(Component comp)
         {
             tooltip = new ArrayList<>(){{add(comp);}};
+            maxLines = 0;
         }
 
 
@@ -96,10 +118,41 @@ public class ScreenUtils
                 guiGraphics.setTooltipForNextFrame(font, stack, x, y);
 
             if (tooltip != null)
+            {
+                if (maxLines > 0 && tooltip.size() > maxLines)
+                    applyScroll();
+
                 guiGraphics.setTooltipForNextFrame(font, tooltip, Optional.empty(), x, y);
+            }
 
             tooltip = null;
             stack = null;
+            maxLines = 0;
+        }
+
+        //leaves only the visible lines in the tooltip
+        private static void applyScroll()
+        {
+            //back to the top on a new list
+            if (!isScrolling() || !tooltip.equals(lastScrollable))
+                scroll = 0;
+
+            lastScrollable = tooltip;
+            lastScrollableMS = System.currentTimeMillis();
+            maxScroll = tooltip.size() - maxLines;
+            scroll = Math.min(scroll, maxScroll);
+
+            //1-12 of 47
+            Component position = Component.translatable("wdutils.tooltip.scroll", scroll + 1, scroll + maxLines, tooltip.size()).withStyle(ChatFormatting.DARK_GRAY);
+
+            tooltip = new ArrayList<>(tooltip.subList(scroll, scroll + maxLines));
+            tooltip.add(position);
+        }
+
+        //if a scrollable tooltip was just on screen
+        static boolean isScrolling()
+        {
+            return System.currentTimeMillis() - lastScrollableMS < 250;
         }
 
         //tooltip
@@ -112,6 +165,24 @@ public class ScreenUtils
         public static void raw(GuiGraphicsExtractor guiGraphics, Font font, int mouseX, int mouseY, ItemStack stack)
         {
             guiGraphics.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+        }
+    }
+
+    @EventBusSubscriber(modid = Utils.MOD_ID, value = Dist.CLIENT)
+    static class TooltipEvents
+    {
+        @SubscribeEvent
+        public static void mouseScrolled(ScreenEvent.MouseScrolled.Pre event)
+        {
+            if (!Tooltip.isScrolling()) return;
+
+            if (event.getScrollDeltaY() > 0 && Tooltip.scroll > 0)
+                Tooltip.scroll--;
+
+            if (event.getScrollDeltaY() < 0 && Tooltip.scroll < Tooltip.maxScroll)
+                Tooltip.scroll++;
+
+            event.setCanceled(true);
         }
     }
 
