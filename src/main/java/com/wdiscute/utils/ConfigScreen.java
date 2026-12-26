@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -175,6 +176,7 @@ public class ConfigScreen extends Screen
                 Group group = new Group(Component.translatable("wdutils.config." + type.name().toLowerCase(Locale.ROOT)), null, 0, null);
                 group.locked = locked;
                 groups.add(group);
+                addButtons(spec, "", group);
                 addValues(spec, config, locked, spec.getValues(), new ArrayList<>(), group);
             }
         }
@@ -183,7 +185,7 @@ public class ConfigScreen extends Screen
         for (int i = groups.size() - 1; i >= 0; i--)
         {
             Group group = groups.get(i);
-            if (group.rows.isEmpty() && group.display == null && groups.stream().noneMatch(o -> o.parent == group))
+            if (group.rows.isEmpty() && group.buttons.isEmpty() && group.display == null && groups.stream().noneMatch(o -> o.parent == group))
                 groups.remove(i);
         }
     }
@@ -215,12 +217,15 @@ public class ConfigScreen extends Screen
                 List<String> sectionPath = new ArrayList<>(path);
                 sectionPath.add(entry.getKey());
 
+                String key = key(spec.getLevelTranslationKey(sectionPath), entry.getKey());
                 Component description = null;
-                if (spec.getLevelComment(sectionPath) != null)
-                    description = Component.literal(spec.getLevelComment(sectionPath).split("\n")[0]);
+                List<String> comment = comment(key, spec.getLevelComment(sectionPath));
+                if (!comment.isEmpty())
+                    description = Component.literal(comment.get(0));
 
-                Group section = new Group(label(spec.getLevelTranslationKey(sectionPath), entry.getKey()), description, sectionPath.size(), group);
+                Group section = new Group(label(key, entry.getKey()), description, sectionPath.size(), group);
                 groups.add(section);
+                addButtons(spec, String.join(".", sectionPath), section);
 
                 //display of the section
                 for (ConfigDisplay display : ConfigDisplay.ALL)
@@ -232,6 +237,13 @@ public class ConfigScreen extends Screen
         }
     }
 
+    public void addButtons(ModConfigSpec spec, String section, Group group)
+    {
+        for (ConfigButton button : ConfigButton.ALL)
+            if (button.spec == spec && button.section.equals(section))
+                group.buttons.add(new ButtonRow(button));
+    }
+
     public Row row(ModConfigSpec spec, ModConfigSpec.ConfigValue<?> cv)
     {
         ModConfigSpec.ValueSpec vs = spec.getSpec().get(cv.getPath());
@@ -240,7 +252,11 @@ public class ConfigScreen extends Screen
         if (ConfigColor.ALL.containsKey(cv))
             return new ColorRow(cv, vs, ConfigColor.ALL.get(cv).alpha);
         if (ConfigItem.ALL.containsKey(cv))
-            return new ItemRow(cv, vs);
+            return new EntryRow(cv, vs, BuiltInRegistries.ITEM);
+        if (current instanceof List<?>)
+            return new ListRow(cv, vs, ConfigEntry.REGISTRIES.get(cv));
+        if (ConfigEntry.REGISTRIES.containsKey(cv))
+            return new EntryRow(cv, vs, ConfigEntry.REGISTRIES.get(cv));
         if (current instanceof Boolean)
             return new ToggleRow(cv, vs);
         if (current instanceof Enum<?>)
@@ -249,7 +265,7 @@ public class ConfigScreen extends Screen
         {
             double min = ((Number) vs.getRange().getMin()).doubleValue();
             double max = ((Number) vs.getRange().getMax()).doubleValue();
-            if (max - min <= 1000)
+            if (max - min <= 1000 || ConfigOptIn.SLIDER.contains(cv))
                 return new SliderRow(cv, vs, min, max);
         }
         return new TextRow(cv, vs);
@@ -262,6 +278,78 @@ public class ConfigScreen extends Screen
         for (Row row : rows)
             if (row.value.equals(cv)) return (T) row.pending;
         return cv.get();
+    }
+
+    //changes the value on the screen, saved with everything else
+    public <T> void setPending(ModConfigSpec.ConfigValue<T> cv, T o)
+    {
+        for (Row row : rows)
+            if (row.value.equals(cv))
+                row.set(o);
+    }
+
+    //the mod's lang key, or modid.configuration.name
+    public String key(String key, String name)
+    {
+        if (key != null) return key;
+        return modId + ".configuration." + name;
+    }
+
+    //lines of the comment, translated with key.tooltip
+    public static List<String> comment(String key, String comment)
+    {
+        List<String> original = new ArrayList<>();
+        if (comment != null)
+            original.addAll(Arrays.asList(comment.split("\n")));
+        if (!Utils.i18nExists(key + ".tooltip")) return original;
+
+        //keep the range and allowed values added by forge
+        List<String> lines = new ArrayList<>(Arrays.asList(Component.translatable(key + ".tooltip").getString().split("\n")));
+        for (String line : original)
+            if (line.startsWith(" Range: ") || line.startsWith("Allowed Values: "))
+                lines.add(line);
+        return lines;
+    }
+
+    //lang key if it exists, the text itself if not
+    public static Component keyOrText(String text)
+    {
+        if (Utils.i18nExists(text))
+            return Component.translatable(text);
+        return Component.literal(text);
+    }
+
+    //shortest id that starts with the text
+    public static String suggest(Registry<?> registry, String text)
+    {
+        String suggestion = null;
+        String typed = text.trim().toLowerCase(Locale.ROOT);
+        if (typed.isEmpty()) return null;
+
+        for (ResourceLocation rl : registry.keySet())
+        {
+            String id = rl.toString();
+            if (!typed.contains(":"))
+                id = rl.getPath();
+            if (id.startsWith(typed) && !id.equals(typed) && (suggestion == null || id.length() < suggestion.length()))
+                suggestion = id;
+        }
+        return suggestion;
+    }
+
+    //registered id, null if it doesn't exist
+    public static String parseEntry(Registry<?> registry, String text)
+    {
+        ResourceLocation rl = ResourceLocation.tryParse(text.trim());
+        if (rl == null) return null;
+        if (!registry.containsKey(rl)) return null;
+        return rl.toString();
+    }
+
+    //items and blocks have an icon
+    public static boolean hasIcon(Registry<?> registry)
+    {
+        return registry == BuiltInRegistries.ITEM || registry == BuiltInRegistries.BLOCK;
     }
 
     public static Component label(String key, String name)
@@ -347,6 +435,8 @@ public class ConfigScreen extends Screen
         {
             for (Row row : group.rows)
                 row.visible = false;
+            for (ButtonRow button : group.buttons)
+                button.visible = false;
             group.displayVisible = false;
 
             //shown groups
@@ -378,6 +468,16 @@ public class ConfigScreen extends Screen
                 if (!query.isEmpty() && !row.matches(query)) continue;
                 row.visible = true;
                 row.top = y;
+                row.h = row.height();
+                y += row.h + 2;
+            }
+
+            //buttons under the options
+            for (ButtonRow button : group.buttons)
+            {
+                if (!query.isEmpty() && !button.matches(query)) continue;
+                button.visible = true;
+                button.top = y;
                 y += 24;
             }
             y += 4;
@@ -603,11 +703,22 @@ public class ConfigScreen extends Screen
                 row.ww = Math.min(160, row.w / 2);
                 row.wx = row.x + row.w - 22 - row.ww;
 
-                boolean hovered = mouseInContent && inside(mouseX, mouseY, row.x, row.y, row.w, 22);
+                boolean hovered = mouseInContent && inside(mouseX, mouseY, row.x, row.y, row.w, row.h);
                 row.hover = Mth.lerp(Math.min(1, dt * 16), row.hover, hovered ? 1 : 0);
 
-                if (row.y + 24 >= contentY && row.y <= contentY + contentH)
+                if (row.y + row.h >= contentY && row.y <= contentY + contentH)
                     row.render(guiGraphics, mouseX, mouseY, hovered);
+            }
+
+            for (ButtonRow button : group.buttons)
+            {
+                if (!button.visible) continue;
+
+                button.x = x + indent;
+                button.y = contentY + button.top - (int) scroll;
+                button.w = w - indent;
+                if (button.y + 22 >= contentY && button.y <= contentY + contentH)
+                    button.render(guiGraphics, mouseInContent && button.over(mouseX, mouseY));
             }
         }
 
@@ -630,6 +741,14 @@ public class ConfigScreen extends Screen
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button)
     {
+        //right click clears search
+        if (button == 1 && inside(mouseX, mouseY, panelX + panelW - 160, panelY + 7, 150, 17))
+        {
+            focus(search);
+            search.setValue("");
+            return true;
+        }
+
         //search box
         if (search.isMouseOver(mouseX, mouseY))
         {
@@ -639,6 +758,19 @@ public class ConfigScreen extends Screen
         }
 
         focus(null);
+
+        //right click only clears text boxes
+        if (button != 0)
+        {
+            if (button != 1) return true;
+            if (!inside(mouseX, mouseY, contentX, contentY, contentW, contentH)) return true;
+            if (picker != null && picker.overPicker(mouseX, mouseY)) return true;
+
+            for (Row row : rows)
+                if (row.visible && !row.locked && !row.disabled() && inside(mouseX, mouseY, row.x, row.y, row.w, row.h))
+                    row.rightClick(mouseX, mouseY);
+            return true;
+        }
 
         //color picker, clicking outside closes it
         if (picker != null)
@@ -704,10 +836,14 @@ public class ConfigScreen extends Screen
                 for (Row row : group.rows)
                 {
                     if (!row.visible) continue;
-                    if (!inside(mouseX, mouseY, row.x, row.y, row.w, 22)) continue;
+                    if (!inside(mouseX, mouseY, row.x, row.y, row.w, row.h)) continue;
+
+                    //lists open even when locked
+                    if (row instanceof ListRow lr && lr.clickHeader(mouseX, mouseY)) return true;
 
                     //locked rows can't be edited
                     if (row.locked) return true;
+                    if (row.disabled()) return true;
 
                     //reset button
                     if (inside(mouseX, mouseY, row.x + row.w - 18, row.y + 3, 16, 16))
@@ -721,6 +857,16 @@ public class ConfigScreen extends Screen
                     }
 
                     return row.click(mouseX, mouseY, button);
+                }
+
+                for (ButtonRow br : group.buttons)
+                {
+                    if (!br.visible) continue;
+                    if (!br.over(mouseX, mouseY)) continue;
+
+                    playClick();
+                    br.button.click(this);
+                    return true;
                 }
             }
         }
@@ -874,6 +1020,7 @@ public class ConfigScreen extends Screen
         public final int depth;
         public final Group parent;
         public final List<Row> rows = new ArrayList<>();
+        public final List<ButtonRow> buttons = new ArrayList<>();
         public ConfigDisplay display;
         public boolean collapsed;
         public boolean locked;
@@ -910,7 +1057,7 @@ public class ConfigScreen extends Screen
 
         public boolean matches(String query)
         {
-            return rows.stream().anyMatch(o -> o.matches(query));
+            return rows.stream().anyMatch(o -> o.matches(query)) || buttons.stream().anyMatch(o -> o.matches(query));
         }
 
         public int indent()
@@ -968,13 +1115,51 @@ public class ConfigScreen extends Screen
         }
     }
 
+    public class ButtonRow
+    {
+        public final ConfigButton button;
+        public final Component text;
+        public boolean visible;
+        public int top;
+
+        //screen position, set while rendering
+        public int x;
+        public int y;
+        public int w;
+
+        public ButtonRow(ConfigButton button)
+        {
+            this.button = button;
+            text = keyOrText(button.text);
+        }
+
+        public boolean matches(String query)
+        {
+            return text.getString().toLowerCase(Locale.ROOT).contains(query);
+        }
+
+        public boolean over(double mouseX, double mouseY)
+        {
+            return inside(mouseX, mouseY, x, y + 2, w, 18);
+        }
+
+        public void render(GuiGraphics guiGraphics, boolean hovered)
+        {
+            rect(guiGraphics, x, y + 2, w, 18, hovered ? FIELD_HOVER : FIELD);
+            ScreenUtils.centeredText(guiGraphics, font, text, x + w / 2, y + 7, hovered ? accent : TEXT, false);
+        }
+    }
+
     public abstract class Row
     {
         public final ModConfigSpec.ConfigValue<Object> value;
         public final ModConfigSpec.ValueSpec vs;
+        public final String key;
+        public final Component name;
         public final Component label;
         public final String searchText;
         public final List<Component> tooltip = new ArrayList<>();
+        public Component unit;
         public Object pending;
         public ModConfig config;
         public boolean locked;
@@ -986,6 +1171,7 @@ public class ConfigScreen extends Screen
         public int x;
         public int y;
         public int w;
+        public int h = 22;
         public int wx;
         public int ww;
 
@@ -996,18 +1182,22 @@ public class ConfigScreen extends Screen
             this.vs = vs;
             pending = value.getRaw();
 
-            Component name = label(vs.getTranslationKey(), cv.getPath().get(cv.getPath().size() - 1));
+            String path = cv.getPath().get(cv.getPath().size() - 1);
+            key = key(vs.getTranslationKey(), path);
+            name = label(key, path);
+            if (ConfigOptIn.UNIT.containsKey(cv))
+                unit = keyOrText(ConfigOptIn.UNIT.get(cv));
+
             Component restartLabel = name.copy().append(Component.literal(" *").withStyle(o -> o.withColor(0xFFE0A040)));
             label = vs.restartType() == ModConfigSpec.RestartType.NONE ? name : restartLabel;
             searchText = (name.getString() + " " + String.join(".", cv.getPath())).toLowerCase(Locale.ROOT);
 
             //tooltip
             tooltip.add(name);
-            if (vs.getComment() != null)
-                for (String line : vs.getComment().split("\n"))
-                    tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+            for (String line : comment(key, vs.getComment()))
+                tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
             if (!ConfigOptOut.NO_DEFAULT_TOOLTIP.contains(cv))
-                tooltip.add(Component.translatable("wdutils.config.default", String.valueOf(value.getDefault())).withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.add(Component.translatable("wdutils.config.default", valueText(value.getDefault())).withStyle(ChatFormatting.DARK_GRAY));
             if (vs.restartType() == ModConfigSpec.RestartType.WORLD)
                 tooltip.add(Component.translatable("wdutils.config.restart").withStyle(ChatFormatting.GOLD));
             if (vs.restartType() == ModConfigSpec.RestartType.GAME)
@@ -1017,6 +1207,57 @@ public class ConfigScreen extends Screen
         public boolean changed()
         {
             return !pending.equals(value.getRaw());
+        }
+
+        public int height()
+        {
+            return 22;
+        }
+
+        //enums translate with key.constant
+        public Component valueText(Object o)
+        {
+            if (o instanceof Enum<?> e)
+                return label(key + "." + e.name().toLowerCase(Locale.ROOT), e.name());
+            return Component.literal(String.valueOf(o));
+        }
+
+        public int unitW()
+        {
+            if (unit == null) return 0;
+            return font.width(unit) + 4;
+        }
+
+        //option this one needs, null if it isn't on the screen
+        public Row required()
+        {
+            for (Row row : rows)
+                if (row.value.equals(ConfigOptIn.REQUIRES.get(value))) return row;
+            return null;
+        }
+
+        public boolean disabled()
+        {
+            if (!ConfigOptIn.REQUIRES.containsKey(value)) return false;
+            if (!getPending(ConfigOptIn.REQUIRES.get(value))) return true;
+
+            Row required = required();
+            return required != null && required.disabled();
+        }
+
+        public Object parseSingle(String text, Object type)
+        {
+            try
+            {
+                if (type instanceof Integer) return Integer.parseInt(text.trim());
+                if (type instanceof Long) return Long.parseLong(text.trim());
+                if (type instanceof Double) return Double.parseDouble(text.trim());
+            }
+            catch (NumberFormatException e)
+            {
+                return null;
+            }
+            return text;
         }
 
         public boolean isDefault()
@@ -1043,6 +1284,10 @@ public class ConfigScreen extends Screen
             return false;
         }
 
+        public void rightClick(double mouseX, double mouseY)
+        {
+        }
+
         public void drag(double mouseX)
         {
         }
@@ -1059,28 +1304,32 @@ public class ConfigScreen extends Screen
             //locked rows follow the synced value
             if (locked && changed())
                 set(value.get());
+            boolean disabled = disabled();
+            boolean off = locked || disabled;
 
             //hover background
-            rect(guiGraphics, x, y, w, 22, FastColor.ARGB32.lerp(hover, 0x00FFFFFF, 0x0CFFFFFF));
+            rect(guiGraphics, x, y, w, h, FastColor.ARGB32.lerp(hover, 0x00FFFFFF, 0x0CFFFFFF));
 
             //changed marker
             if (changed())
-                ScreenUtils.fill(guiGraphics, x, y + 5, 2, 12, accent);
+                ScreenUtils.fill(guiGraphics, x, y + 5, 2, h - 10, accent);
 
             //label
-            ScreenUtils.text(guiGraphics, font, label, x + 8, y + 7, locked ? TEXT_DIM : TEXT, false, wx - x - 16);
+            ScreenUtils.text(guiGraphics, font, label, x + 8, y + 7, off ? TEXT_DIM : TEXT, false, wx - x - 16);
 
             //value widget
             renderWidget(guiGraphics, mouseX, mouseY);
 
-            //greyed out when locked
-            if (locked)
+            //greyed out when locked or disabled
+            if (off)
                 rect(guiGraphics, wx, y + 3, ww, 16, 0xB00A0B0E);
+            if (off && h > 22)
+                rect(guiGraphics, x + 8, y + 22, w - 30, h - 24, 0xB00A0B0E);
 
             //reset button
-            boolean resetHovered = hovered && !locked && !isDefault() && inside(mouseX, mouseY, x + w - 18, y + 3, 16, 16);
+            boolean resetHovered = hovered && !off && !isDefault() && inside(mouseX, mouseY, x + w - 18, y + 3, 16, 16);
             int resetColor = TEXT_DIM;
-            if (isDefault() || locked)
+            if (isDefault() || off)
                 resetColor = LINE;
             else if (resetHovered)
                 resetColor = accent;
@@ -1089,29 +1338,38 @@ public class ConfigScreen extends Screen
             icon(guiGraphics, "reset", 6, 6, x + w - 10, y + 11, resetColor);
 
             //tooltips
-            if (hovered && (mouseX < wx || locked))
-                ScreenUtils.Tooltip.set(tooltip);
+            if (hovered && mouseY < y + 22 && (mouseX < wx || off))
+            {
+                List<Component> lines = new ArrayList<>(tooltip);
+                if (disabled && required() != null)
+                    lines.add(Component.translatable("wdutils.config.requires", required().name).withStyle(ChatFormatting.RED));
+                ScreenUtils.Tooltip.set(lines);
+            }
             if (resetHovered)
                 ScreenUtils.Tooltip.set(Component.translatable("wdutils.config.reset"));
         }
 
         //text box with a flat background
-        public void field(GuiGraphics guiGraphics, EditBox box, boolean invalid, int fx, int fw, int mouseX, int mouseY)
+        public void field(GuiGraphics guiGraphics, EditBox box, boolean invalid, int fx, int fy, int fw, int mouseX, int mouseY)
         {
             int color = FIELD;
-            if (box == focused || inside(mouseX, mouseY, fx, y + 3, fw, 16))
+            if (box == focused || inside(mouseX, mouseY, fx, fy, fw, 16))
                 color = FIELD_HOVER;
-            rect(guiGraphics, fx, y + 3, fw, 16, color);
+            rect(guiGraphics, fx, fy, fw, 16, color);
 
             //underline
             if (invalid)
-                ScreenUtils.fill(guiGraphics, fx + 1, y + 18, fw - 2, 1, ERROR);
+                ScreenUtils.fill(guiGraphics, fx + 1, fy + 15, fw - 2, 1, ERROR);
             else if (box == focused)
-                ScreenUtils.fill(guiGraphics, fx + 1, y + 18, fw - 2, 1, accent);
+                ScreenUtils.fill(guiGraphics, fx + 1, fy + 15, fw - 2, 1, accent);
 
             box.setX(fx + 5);
-            box.setY(y + 7);
-            box.setWidth(fw - 10);
+            box.setY(fy + 4);
+            box.setWidth(fw - 10 - unitW());
+
+            //unit
+            if (unit != null)
+                ScreenUtils.text(guiGraphics, font, unit, fx + fw - 5 - font.width(unit), fy + 4, TEXT_DIM, false);
 
             //unfocused boxes show the start of the text
             if (box != focused)
@@ -1195,7 +1453,7 @@ public class ConfigScreen extends Screen
             icon(guiGraphics, "right", 3, 5, wx + ww - 8, y + 11, hovered && !left ? accent : TEXT_DIM);
 
             //value
-            ScreenUtils.centeredText(guiGraphics, font, pretty(((Enum<?>) pending).name()), wx + ww / 2, y + 7, TEXT, false);
+            ScreenUtils.centeredText(guiGraphics, font, valueText(pending), wx + ww / 2, y + 7, TEXT, false);
         }
 
         @Override
@@ -1223,7 +1481,7 @@ public class ConfigScreen extends Screen
             box = new EditBox(font, 0, 0, 0, 10, label);
             box.setBordered(false);
             box.setMaxLength(2000);
-            box.setValue(format(pending));
+            box.setValue(String.valueOf(pending));
             box.setResponder(this::typed);
         }
 
@@ -1235,80 +1493,53 @@ public class ConfigScreen extends Screen
                 pending = parsed;
         }
 
-        public String format(Object o)
-        {
-            if (o instanceof List<?> list)
-                return String.join(", ", list.stream().map(String::valueOf).toList());
-            return String.valueOf(o);
-        }
-
         public Object parse(String text)
         {
-            Object def = value.getDefault();
-
-            //comma separated lists
-            if (def instanceof List<?> defList)
-            {
-                List<Object> list = new ArrayList<>();
-                Object type = "";
-                if (!defList.isEmpty())
-                    type = defList.get(0);
-
-                for (String s : text.split(","))
-                {
-                    if (s.isBlank()) continue;
-                    Object element = parseSingle(s.trim(), type);
-                    if (element == null) return null;
-                    list.add(element);
-                }
-                return list;
-            }
-
-            return parseSingle(text, def);
+            return parseSingle(text, value.getDefault());
         }
 
-        public Object parseSingle(String text, Object type)
+        public boolean overBox(double mouseX, double mouseY)
         {
-            try
-            {
-                if (type instanceof Integer) return Integer.parseInt(text.trim());
-                if (type instanceof Long) return Long.parseLong(text.trim());
-                if (type instanceof Double) return Double.parseDouble(text.trim());
-            }
-            catch (NumberFormatException e)
-            {
-                return null;
-            }
-            return text;
+            return inside(mouseX, mouseY, box.getX() - 5, y + 3, box.getWidth() + 10 + unitW(), 16);
         }
 
         @Override
         public void set(Object o)
         {
-            box.setValue(format(o));
+            box.setValue(String.valueOf(o));
         }
 
         @Override
         public void unfocused()
         {
             if (invalid && box != focused)
-                box.setValue(format(pending));
+                box.setValue(String.valueOf(pending));
         }
 
         @Override
         public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
-            field(guiGraphics, box, invalid, wx, ww, mouseX, mouseY);
+            field(guiGraphics, box, invalid, wx, y + 3, ww, mouseX, mouseY);
         }
 
         @Override
         public boolean click(double mouseX, double mouseY, int button)
         {
-            if (!inside(mouseX, mouseY, box.getX() - 5, y + 3, box.getWidth() + 10, 16)) return false;
+            if (!overBox(mouseX, mouseY)) return false;
 
             focus(box);
             box.mouseClicked(mouseX, mouseY, button);
             return true;
+        }
+
+        //clears the box
+        @Override
+        public void rightClick(double mouseX, double mouseY)
+        {
+            if (!overBox(mouseX, mouseY)) return;
+
+            focus(box);
+            box.setValue("");
         }
     }
 
@@ -1333,7 +1564,7 @@ public class ConfigScreen extends Screen
                 s = 0.01;
             else if (pending instanceof Double && max - min <= 100)
                 s = 0.1;
-            step = s;
+            step = ConfigOptIn.STEP.getOrDefault(cv, s);
 
             shown = progress();
         }
@@ -1348,7 +1579,7 @@ public class ConfigScreen extends Screen
         public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
             trackX = wx + 4;
-            trackW = ww - 60;
+            trackW = ww - 60 - unitW();
             shown = Mth.lerp(Math.min(1, dt * 20), shown, progress());
             boolean hovered = this == dragging || inside(mouseX, mouseY, trackX - 4, y + 3, trackW + 8, 16);
 
@@ -1360,7 +1591,7 @@ public class ConfigScreen extends Screen
             rect(guiGraphics, trackX + Math.round(trackW * shown) - 3, y + 6, 6, 11, hovered ? 0xFFFFFFFF : 0xFFD0D3DA);
 
             //number box
-            field(guiGraphics, box, invalid, wx + ww - 48, 48, mouseX, mouseY);
+            field(guiGraphics, box, invalid, wx + ww - 48 - unitW(), y + 3, 48 + unitW(), mouseX, mouseY);
         }
 
         @Override
@@ -1381,9 +1612,11 @@ public class ConfigScreen extends Screen
             double t = Mth.clamp((mouseX - trackX) / trackW, 0, 1);
             double v = Mth.clamp(Math.round((min + t * (max - min)) / step) * step, min, max);
 
+            int decimals = Math.max(2, BigDecimal.valueOf(step).scale());
+
             //ints and longs drop the decimals
             if (pending instanceof Double)
-                box.setValue(BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());
+                box.setValue(BigDecimal.valueOf(v).setScale(decimals, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());
             else
                 box.setValue(String.valueOf(Math.round(v)));
         }
@@ -1457,7 +1690,7 @@ public class ConfigScreen extends Screen
             ScreenUtils.outline(guiGraphics, wx, y + 3, 16, 16, hovered ? TEXT : LINE);
 
             //hex box
-            field(guiGraphics, box, invalid, wx + 20, ww - 20, mouseX, mouseY);
+            field(guiGraphics, box, invalid, wx + 20, y + 3, ww - 20, mouseX, mouseY);
         }
 
         @Override
@@ -1609,47 +1842,34 @@ public class ConfigScreen extends Screen
         }
     }
 
-    public class ItemRow extends TextRow
+    public class EntryRow extends TextRow
     {
+        public final Registry<?> registry;
         public ItemStack stack = ItemStack.EMPTY;
         public String suggestion;
 
-        public ItemRow(ModConfigSpec.ConfigValue<?> cv, ModConfigSpec.ValueSpec vs)
+        public EntryRow(ModConfigSpec.ConfigValue<?> cv, ModConfigSpec.ValueSpec vs, Registry<?> registry)
         {
             super(cv, vs);
+            this.registry = registry;
             typed(box.getValue());
         }
 
         @Override
         public Object parse(String text)
         {
-            ResourceLocation rl = ResourceLocation.tryParse(text.trim());
-            if (rl == null) return null;
-            if (!BuiltInRegistries.ITEM.containsKey(rl)) return null;
-            return rl.toString();
+            return parseEntry(registry, text);
         }
 
         @Override
         public void typed(String text)
         {
             super.typed(text);
-            stack = new MaybeStack(ResourceLocation.parse((String) pending)).toStack();
+            if (hasIcon(registry))
+                stack = new MaybeStack(ResourceLocation.parse((String) pending)).toStack();
 
-            //shortest item id that starts with the text
-            suggestion = null;
-            String typed = text.trim().toLowerCase(Locale.ROOT);
-            if (!typed.isEmpty())
-            {
-                for (ResourceLocation rl : BuiltInRegistries.ITEM.keySet())
-                {
-                    String id = rl.toString();
-                    if (!typed.contains(":"))
-                        id = rl.getPath();
-                    if (id.startsWith(typed) && !id.equals(typed) && (suggestion == null || id.length() < suggestion.length()))
-                        suggestion = id;
-                }
-            }
-            box.setSuggestion(suggestion == null || box != focused ? null : suggestion.substring(typed.length()));
+            suggestion = suggest(registry, text);
+            box.setSuggestion(suggestion == null || box != focused ? null : suggestion.substring(text.trim().length()));
         }
 
         @Override
@@ -1676,12 +1896,283 @@ public class ConfigScreen extends Screen
         @Override
         public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
         {
-            //item icon
+            if (!hasIcon(registry))
+            {
+                super.renderWidget(guiGraphics, mouseX, mouseY);
+                return;
+            }
+
+            //icon
             rect(guiGraphics, wx, y + 3, 16, 16, FIELD);
             ScreenUtils.item(guiGraphics, stack, wx, y + 3);
 
             //id box
-            field(guiGraphics, box, invalid, wx + 20, ww - 20, mouseX, mouseY);
+            field(guiGraphics, box, invalid, wx + 20, y + 3, ww - 20, mouseX, mouseY);
+        }
+    }
+
+    public class ListRow extends Row
+    {
+        public final Registry<?> registry;
+        public final List<ListEntry> entries = new ArrayList<>();
+        public boolean expanded;
+        public int addY;
+
+        public ListRow(ModConfigSpec.ConfigValue<?> cv, ModConfigSpec.ValueSpec vs, Registry<?> registry)
+        {
+            super(cv, vs);
+            this.registry = registry;
+            set(pending);
+        }
+
+        @Override
+        public int height()
+        {
+            if (!expanded) return 22;
+            return 22 + entries.size() * 18 + 20;
+        }
+
+        @Override
+        public void set(Object o)
+        {
+            pending = o;
+            entries.clear();
+            for (Object element : (List<?>) o)
+                entries.add(new ListEntry(this, element));
+        }
+
+        public List<Object> values()
+        {
+            List<Object> list = new ArrayList<>();
+            for (ListEntry entry : entries)
+                if (entry.value != null)
+                    list.add(entry.value);
+            return list;
+        }
+
+        public Object parse(String text)
+        {
+            if (text.isBlank()) return null;
+            if (registry != null) return parseEntry(registry, text);
+
+            //same type as the other elements
+            Object type = "";
+            if (!((List<?>) pending).isEmpty())
+                type = ((List<?>) pending).get(0);
+            if (!((List<?>) value.getDefault()).isEmpty())
+                type = ((List<?>) value.getDefault()).get(0);
+            return parseSingle(text.trim(), type);
+        }
+
+        public void typed(ListEntry entry, String text)
+        {
+            Object old = entry.value;
+            Object parsed = parse(text);
+            entry.value = parsed;
+            entry.invalid = parsed == null || !vs.test(values());
+
+            //invalid text keeps the last valid value
+            if (entry.invalid)
+                entry.value = old;
+            else
+                pending = values();
+
+            if (registry != null)
+            {
+                entry.suggestion = suggest(registry, text);
+                entry.box.setSuggestion(entry.suggestion == null || entry.box != focused ? null : entry.suggestion.substring(text.trim().length()));
+            }
+        }
+
+        public void remove(ListEntry entry)
+        {
+            Object old = entry.value;
+            entry.value = null;
+
+            //lists that can't be shorter keep the entry
+            if (!vs.test(values()))
+            {
+                entry.value = old;
+                return;
+            }
+
+            entries.remove(entry);
+            pending = values();
+            playClick();
+        }
+
+        @Override
+        public void unfocused()
+        {
+            //remove new entries left empty
+            entries.removeIf(o -> o.value == null && o.box != focused);
+
+            for (ListEntry entry : entries)
+            {
+                if (entry.box == focused) continue;
+                if (entry.invalid)
+                    entry.box.setValue(String.valueOf(entry.value));
+                entry.box.setSuggestion(null);
+            }
+        }
+
+        //tab fills in the suggestion
+        @Override
+        public boolean keyPressed(int keyCode)
+        {
+            if (keyCode != 258) return false;
+
+            for (ListEntry entry : entries)
+            {
+                if (entry.box != focused) continue;
+                if (entry.suggestion == null) continue;
+
+                entry.box.setValue(entry.suggestion);
+                entry.box.moveCursorToEnd(false);
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY)
+        {
+            boolean hovered = inside(mouseX, mouseY, wx, y + 3, ww, 16);
+
+            //entry count
+            String countKey = "wdutils.config.entries.plural";
+            if (entries.size() == 1)
+                countKey = "wdutils.config.entries";
+            rect(guiGraphics, wx, y + 3, ww, 16, hovered ? FIELD_HOVER : FIELD);
+            ScreenUtils.text(guiGraphics, font, Component.translatable(countKey, entries.size()), wx + 5, y + 7, TEXT, false);
+
+            //arrow
+            if (expanded)
+                icon(guiGraphics, "expanded", 6, 3, wx + ww - 10, y + 11, hovered ? TEXT : TEXT_DIM);
+            else
+                icon(guiGraphics, "collapsed", 4, 4, wx + ww - 10, y + 11, hovered ? TEXT : TEXT_DIM);
+
+            if (!expanded) return;
+
+            int entryX = x + 16;
+            int removeX = wx + ww - 16;
+            int entryY = y + 22;
+            for (ListEntry entry : entries)
+            {
+                entry.y = entryY;
+                entryY += 18;
+                if (entry.y + 16 < contentY) continue;
+                if (entry.y > contentY + contentH) continue;
+
+                //icon
+                int boxX = entryX;
+                if (hasIcon(registry))
+                {
+                    rect(guiGraphics, entryX, entry.y, 16, 16, FIELD);
+                    if (entry.value != null)
+                        ScreenUtils.item(guiGraphics, new MaybeStack(ResourceLocation.parse((String) entry.value)).toStack(), entryX, entry.y);
+                    boxX = entryX + 20;
+                }
+
+                //text box
+                field(guiGraphics, entry.box, entry.invalid, boxX, entry.y, removeX - 4 - boxX, mouseX, mouseY);
+
+                //remove button
+                boolean removeHovered = inside(mouseX, mouseY, removeX, entry.y, 16, 16);
+                rect(guiGraphics, removeX, entry.y, 16, 16, removeHovered ? FIELD_HOVER : FIELD);
+                ScreenUtils.centeredText(guiGraphics, font, "x", removeX + 8, entry.y + 4, removeHovered ? ERROR : TEXT_DIM, false);
+            }
+
+            //add button
+            addY = entryY;
+            boolean addHovered = inside(mouseX, mouseY, entryX, addY, wx + ww - entryX, 16);
+            rect(guiGraphics, entryX, addY, wx + ww - entryX, 16, addHovered ? FIELD_HOVER : FIELD);
+            ScreenUtils.centeredText(guiGraphics, font, Component.translatable("wdutils.config.add_entry"), (entryX + wx + ww) / 2, addY + 4, addHovered ? accent : TEXT_DIM, false);
+        }
+
+        public boolean clickHeader(double mouseX, double mouseY)
+        {
+            if (!inside(mouseX, mouseY, wx, y + 3, ww, 16)) return false;
+
+            expanded = !expanded;
+            playClick();
+            return true;
+        }
+
+        @Override
+        public boolean click(double mouseX, double mouseY, int button)
+        {
+            if (!expanded) return false;
+
+            for (ListEntry entry : entries)
+            {
+                if (inside(mouseX, mouseY, wx + ww - 16, entry.y, 16, 16))
+                {
+                    remove(entry);
+                    return true;
+                }
+                if (entry.overBox(mouseX, mouseY))
+                {
+                    focus(entry.box);
+                    entry.box.mouseClicked(mouseX, mouseY, button);
+                    return true;
+                }
+            }
+
+            //add button
+            if (inside(mouseX, mouseY, x + 16, addY, wx + ww - x - 16, 16))
+            {
+                ListEntry entry = new ListEntry(this, null);
+                entries.add(entry);
+                focus(entry.box);
+                playClick();
+                return true;
+            }
+            return false;
+        }
+
+        //clears the entry
+        @Override
+        public void rightClick(double mouseX, double mouseY)
+        {
+            if (!expanded) return;
+
+            for (ListEntry entry : entries)
+            {
+                if (entry.overBox(mouseX, mouseY))
+                {
+                    focus(entry.box);
+                    entry.box.setValue("");
+                    return;
+                }
+            }
+        }
+    }
+
+    public class ListEntry
+    {
+        public final ListRow row;
+        public final EditBox box;
+        public Object value;
+        public boolean invalid;
+        public String suggestion;
+        public int y;
+
+        public ListEntry(ListRow row, Object value)
+        {
+            this.row = row;
+            this.value = value;
+            box = new EditBox(font, 0, 0, 0, 10, row.label);
+            box.setBordered(false);
+            box.setMaxLength(2000);
+            if (value != null)
+                box.setValue(String.valueOf(value));
+            box.setResponder(o -> row.typed(this, o));
+        }
+
+        public boolean overBox(double mouseX, double mouseY)
+        {
+            return inside(mouseX, mouseY, box.getX() - 5, y, box.getWidth() + 10 + row.unitW(), 16);
         }
     }
 
