@@ -26,6 +26,7 @@
   "wdutils.config.entries": "%s entry",
   "wdutils.config.entries.plural": "%s entries",
   "wdutils.config.add_entry": "Add entry",
+  "wdutils.tooltip.scroll": "%s-%s of %s",
   "wdutils.configuration.hud_scale": "Hud scale",
   "wdutils.configuration.mode.off": "Disabled",
   "wdutils.configuration.mode.tooltip": "How things are rendered"
