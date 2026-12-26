@@ -750,7 +750,7 @@ public class ConfigScreen extends Screen
         double mouseY = event.y();
 
         //right click clears search
-        if (event.button() == 1 && inside(mouseX, mouseY, panelX + panelW - 160, panelY + 7, 150, 17))
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && inside(mouseX, mouseY, panelX + panelW - 160, panelY + 7, 150, 17))
         {
             focus(search);
             search.setValue("");
@@ -768,9 +768,9 @@ public class ConfigScreen extends Screen
         focus(null);
 
         //right click only clears text boxes
-        if (event.button() != 0)
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
         {
-            if (event.button() != 1) return true;
+            if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return true;
             if (!inside(mouseX, mouseY, contentX, contentY, contentW, contentH)) return true;
             if (picker != null && picker.overPicker(mouseX, mouseY)) return true;
 
