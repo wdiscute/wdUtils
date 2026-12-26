@@ -1,5 +1,8 @@
 package com.wdiscute.utils;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
@@ -34,6 +37,18 @@ public class DevConfig
     public static final ForgeConfigSpec.IntValue NO_SLIDER = ConfigOptOut.slider(BUILDER_CLIENT
             .comment("A number with a small range, edited in a text box")
             .defineInRange("no_slider", 5, 0, 10));
+
+    public static final ForgeConfigSpec.IntValue BIG_SLIDER = ConfigOptIn.slider(BUILDER_CLIENT
+            .comment("A number with a big range, edited with a slider")
+            .defineInRange("big_slider", 2500, 0, 10000));
+
+    public static final ForgeConfigSpec.IntValue STEP_SLIDER = ConfigOptIn.unit(ConfigOptIn.step(BUILDER_CLIENT
+            .comment("Snaps to multiples of 5")
+            .defineInRange("step_slider", 50, 0, 100), 5), "%");
+
+    public static final ForgeConfigSpec.IntValue REQUIRES_TOOLTIPS = ConfigOptIn.requires(BUILDER_CLIENT
+            .comment("Greyed out while show tooltips is off")
+            .defineInRange("requires_tooltips", 5, 0, 10), SHOW_TOOLTIPS);
 
     public static final ForgeConfigSpec.IntValue NO_DEFAULT_TOOLTIP = ConfigOptOut.defaultTooltip(BUILDER_CLIENT
             .comment("Doesn't show the default value here")
@@ -92,6 +107,16 @@ public class DevConfig
 
     public static final ForgeConfigSpec SPEC_CLIENT = BUILDER_CLIENT.pop().build();
 
+    public static final ConfigButton CENTER_HUD = new ConfigButton(SPEC_CLIENT, "hud", "Center hud")
+    {
+        @Override
+        public void click(ConfigScreen screen)
+        {
+            screen.setPending(HUD_X_OFFSET, 0d);
+            screen.setPending(HUD_Y_OFFSET, 0d);
+        }
+    };
+
 
     public static final ForgeConfigSpec.Builder BUILDER_COMMON = new ForgeConfigSpec.Builder();
 
@@ -101,15 +126,21 @@ public class DevConfig
             .defineInRange("tick_delay", 20, 1, 200);
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> FAVOURITE_ITEMS = BUILDER_COMMON
-            .comment("Comma separated item ids")
+            .comment("Item ids")
             .defineList("favourite_items", List.of("minecraft:diamond", "minecraft:emerald"), o -> o instanceof String);
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> LUCKY_NUMBERS = BUILDER_COMMON
-            .comment("Comma separated numbers")
+            .comment("Any numbers")
             .defineList("lucky_numbers", List.of(7, 13), o -> o instanceof Integer);
 
     public static final ConfigItem FAVOURITE_ITEM = ConfigItem.define(BUILDER_COMMON
             .comment("Item shown on the hud"), "favourite_item", "minecraft:diamond");
+
+    public static final ConfigEntry<EntityType<?>> FAVOURITE_MOB = ConfigEntry.define(BUILDER_COMMON
+            .comment("Any entity"), "favourite_mob", "minecraft:creeper", BuiltInRegistries.ENTITY_TYPE);
+
+    public static final ConfigEntryList<Block> FAVOURITE_BLOCKS = ConfigEntryList.define(BUILDER_COMMON
+            .comment("Any blocks"), "favourite_blocks", List.of("minecraft:stone", "minecraft:dirt"), BuiltInRegistries.BLOCK);
 
     public static final ForgeConfigSpec.DoubleValue SPAWN_CHANCE = BUILDER_COMMON
             .comment("World generation")
