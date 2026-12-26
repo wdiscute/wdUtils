@@ -22,5 +22,11 @@
   "wdutils.config.no_results": "No matching options",
   "wdutils.config.read_only": "(read only)",
   "wdutils.config.op_only": "Only operators can change this",
-  "wdutils.configuration.hud_scale": "Hud scale"
+  "wdutils.config.requires": "Needs %s to be on",
+  "wdutils.config.entries": "%s entry",
+  "wdutils.config.entries.plural": "%s entries",
+  "wdutils.config.add_entry": "Add entry",
+  "wdutils.configuration.hud_scale": "Hud scale",
+  "wdutils.configuration.mode.off": "Disabled",
+  "wdutils.configuration.mode.tooltip": "How things are rendered"
 }
