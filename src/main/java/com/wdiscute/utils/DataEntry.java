@@ -155,7 +155,7 @@ public record DataEntry<T>(Identifier rl, Codec<T> codec)
 
                     var availableResources = availableJsons
                             .stream()
-                            .flatMap(o -> o.getValue().stream().findAny().stream())
+                            .map(o -> o.getValue().getLast())
                             .toList();
 
                     List currentList = new ArrayList<>();
