@@ -151,7 +151,7 @@ public record DataEntry<T>(ResourceLocation rl, Codec<T> codec)
 
                     var availableResources = availableJsons
                             .stream()
-                            .flatMap(o -> o.getValue().stream().findAny().stream())
+                            .map(o -> o.getValue().get(o.getValue().size() - 1))
                             .toList();
 
                     List currentList = new ArrayList<>();
