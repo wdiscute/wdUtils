@@ -12,6 +12,7 @@ public class ConfigOptIn
     public static final Map<ForgeConfigSpec.ConfigValue<?>, Double> STEP = new ConcurrentHashMap<>();
     public static final Map<ForgeConfigSpec.ConfigValue<?>, String> UNIT = new ConcurrentHashMap<>();
     public static final Map<ForgeConfigSpec.ConfigValue<?>, ForgeConfigSpec.ConfigValue<Boolean>> REQUIRES = new ConcurrentHashMap<>();
+    public static final Set<ForgeConfigSpec.ConfigValue<?>> COLLAPSED = ConcurrentHashMap.newKeySet();
 
     //slider, even with a big range
     public static <T extends ForgeConfigSpec.ConfigValue<?>> T slider(T value)
@@ -38,6 +39,13 @@ public class ConfigOptIn
     public static <T extends ForgeConfigSpec.ConfigValue<?>> T requires(T value, ForgeConfigSpec.ConfigValue<Boolean> other)
     {
         REQUIRES.put(value, other);
+        return value;
+    }
+
+    //the section this option is in starts collapsed
+    public static <T extends ForgeConfigSpec.ConfigValue<?>> T collapsed(T value)
+    {
+        COLLAPSED.add(value);
         return value;
     }
 }
