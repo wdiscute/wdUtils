@@ -207,6 +207,8 @@ public class ConfigScreen extends Screen
                     row.tooltip.add(Component.translatable("wdutils.config.op_only").withStyle(ChatFormatting.RED));
                 group.rows.add(row);
                 rows.add(row);
+                if (ConfigOptIn.COLLAPSED.contains(cv))
+                    group.collapsed = true;
             }
         }
 
